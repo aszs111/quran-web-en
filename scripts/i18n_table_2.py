@@ -165,6 +165,7 @@ ROWS = [
 ('مقاس النظر {0}: خط أكبر وأثقل', 'Vision size {0}: larger, bolder text', 'Taille {0} : texte plus grand et plus épais', 'Tamaño {0}: letra más grande y gruesa', 'Misura {0}: testo più grande e marcato', 'نظر کا نمبر {0}: بڑا اور گہرا خط', 'Ukuran {0}: huruf lebih besar dan tebal'),
 ('أُعيد الخط إلى حجمه المعتاد', 'Text size restored to normal', 'Taille du texte rétablie', 'Tamaño de letra restablecido', 'Dimensione del testo ripristinata', 'خط اپنی عام حالت میں واپس آ گیا', 'Ukuran huruf kembali normal'),
 # ---------- الفهارس ----------
+('الإعدادات', 'Settings', 'Réglages', 'Ajustes', 'Impostazioni', 'ترتیبات', 'Pengaturan'),
 ('فهرس السور', 'Surah index', 'Index des sourates', 'Índice de suras', 'Indice delle sure', 'سورتوں کی فہرست', 'Daftar surah'),
 ('💡 عرض التلميحات', '💡 Show tips', '💡 Afficher les astuces', '💡 Mostrar consejos', '💡 Mostra i suggerimenti', '💡 مشورے دکھائیں', '💡 Tampilkan tips'),
 ('صفحات المصحف:', 'Mushaf pages:', 'Pages du Mushaf :', 'Páginas del Mushaf:', 'Pagine del Mushaf:', 'مصحف کے صفحات:', 'Halaman Mushaf:'),
