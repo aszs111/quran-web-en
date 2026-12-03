@@ -1196,6 +1196,8 @@ document.addEventListener('pointerdown', e => {
 const tadabbur = () => json('data/tadabbur.json');
 // ترجمة الفوائد بلغة الواجهة (من موسوعة القرآن الكريم quranenc.com)، مصفوفة لكل صفحة بترتيب الفوائد العربية
 const tadabburL = () => UL === 'ar' ? Promise.resolve(null) : json(`data/tad/${UL}.json`).catch(() => null);
+// ترجمة «تدبر خاص» بلغة الواجهة (ترجمة Claude، scripts/ai_tr): {ai, items: [نص أو null بترتيب tadabbur_x.items]}
+const tadabburXL = () => UL === 'ar' ? Promise.resolve(null) : json(`data/tdx/${UL}.json`).catch(() => null);
 // «تدبر خاص»: تدبرات صاحب التطبيق من تغريداته، كل تدبر عند صفحة آيته
 let TX_ = null;
 async function tadabburX() { return TX_ ||= json('data/tadabbur_x.json').catch(() => ({ items: [] })); }
@@ -1220,7 +1222,9 @@ async function showTadabbur(p) {
   if (!p) return;
   const TD = await tadabbur(), pg = TD.pages[p - 1], TL = await tadabburL();
   const tr = TL && TL.pages[p - 1], trOk = tr && pg.r.length && tr.some(Boolean);   // فائدة لم تُوجد ترجمتها تظهر بالعربية
-  const X = await tadabburX(), mine = X.items.filter(([s, a]) => D.ayahPage.get(s + ':' + a) === p);
+  const X = await tadabburX(), XL = await tadabburXL();
+  const mine = X.items.map((it, i) => [...it, XL && XL.items[i]]).filter(([s, a]) => D.ayahPage.get(s + ':' + a) === p);
+  const mineTr = mine.some(m => m[4]);
   const tl = D.pages[p - 1].find(l => l[0] === 't'), sName = SUR(tl ? tl[1][0][0] : 1);
   sheet.style.height = '';
   const list = trOk ? `<div class="body td-list" lang="${UL}" translate="no">${tr.map((t, i) => t ? `<p>${esc(t)}</p>` : `<p${ARC}>${esc(pg.r[i])}</p>`).join('')}</div>`
@@ -1229,11 +1233,13 @@ async function showTadabbur(p) {
     <div class="title">${T('صفحة {0}', AR(p))} – ${sName}</div><div class="hr"></div>
     ${pg.r.length ? `<div class="tdm-h">من «المختصر في تفسير القرآن الكريم»</div>
     ${UL !== 'ar' && !trOk ? `<div class="note">${T('لا توجد ترجمة منشورة لفوائد هذه الصفحة بهذه اللغة، فهي هنا بالعربية.')}</div>` : ''}
+    ${trOk && TL.ai ? `<div class="note">${T('ترجمة هذه الفوائد من عمل Claude (ذكاء اصطناعي)، وليست ترجمة رسمية من مركز تفسير.')}</div>` : ''}
     ${list}
     <div class="td-src">${T('المصدر:')} <span translate="no">${esc(trOk ? TL.src : TD.src)}</span></div>` : ''}
-    ${mine.length ? `<div class="tdx"><div class="tdx-h">${T('تدبر خاص')} <small>(${AR(mine.length)})</small></div>
-      <div class="tdx-note">تأملات خاصة، وليست من «المختصر في تفسير القرآن الكريم».</div>${mine.map(([s, a, d, t]) =>
-      `<div class="tdx-i"><div class="tdx-ref">${SUR(s)}${LATIN ? ',' : '،'} ${AYA(a)}${d ? ` <span class="tdx-y">(${AR(d.slice(0, 4))})</span>` : ''}</div><p${ARC}>${tdQ(t)}</p></div>`).join('')}
+    ${mine.length ? `<div class="tdx"><div class="tdx-h">${T(mineTr ? 'تدبر خاص (مترجم)' : 'تدبر خاص')} <small>(${AR(mine.length)})</small></div>
+      <div class="tdx-note">تأملات خاصة، وليست من «المختصر في تفسير القرآن الكريم».</div>
+      ${mineTr ? `<div class="tdx-note">${T('ترجمة هذه التدبرات من عمل Claude (ذكاء اصطناعي)، والآيات بنصها العربي.')}</div>` : ''}${mine.map(([s, a, d, t, tt]) =>
+      `<div class="tdx-i"><div class="tdx-ref">${SUR(s)}${LATIN ? ',' : '،'} ${AYA(a)}${d ? ` <span class="tdx-y">(${AR(d.slice(0, 4))})</span>` : ''}</div>${tt ? `<p lang="${UL}" translate="no">${tdQ(tt)}</p>` : `<p${ARC}>${tdQ(t)}</p>`}</div>`).join('')}
 </div>` : ''}
     <div class="row"><button class="tbtn" id="tdPrev" ${p > 1 ? '' : 'disabled'}>الصفحة السابقة</button>
       <button class="tbtn" id="tdGo">اذهب إلى الصفحة</button>
