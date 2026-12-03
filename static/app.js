@@ -14,8 +14,13 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(SP + k, JSON.stringify(v)); } catch {} },
 };
 let mode = store.get('mode', 'pages'); // pages | text
-const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
-const ARN = n => AR(Math.round(n).toLocaleString('en')).replace(/,/g, '٬');
+// الأرقام بحسب لغة الواجهة (i18n.js): مشرقية للعربية، وفارسية للأردية، ولاتينية لغيرهما
+const AR = n => numL(n);
+const ARN = n => AR(Math.round(n).toLocaleString('en')).replace(/,/g, LATIN ? ',' : '٬');
+// اسم السورة بلغة الواجهة، و«سورة كذا»
+const SN = s => LATIN ? SURAH_LAT[s - 1] : D.surahs[s - 1];
+const SUR = s => T('سورة {0}', SN(s));
+const AYA = a => T('الآية {0}', AR(a));
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pad3 = n => String(n).padStart(3, '0');
 
@@ -25,6 +30,7 @@ const JUZ_NAMES = ['الأول','الثاني','الثالث','الرابع','ا
   'الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر','التاسع عشر','العشرون',
   'الحادي والعشرون','الثاني والعشرون','الثالث والعشرون','الرابع والعشرون','الخامس والعشرون','السادس والعشرون',
   'السابع والعشرون','الثامن والعشرون','التاسع والعشرون','الثلاثون'];
+const JN = j => UL === 'ar' ? 'الجزء ' + JUZ_NAMES[j - 1] : T('الجزء {0}', AR(j));   // «الجزء الخامس»
 const juzOf = (s, a) => { let j = 1; JUZ.forEach(([js, ja], i) => { if (s > js || (s === js && a >= ja)) j = i + 1; }); return j; };
 
 const RECITERS = [
@@ -35,6 +41,7 @@ const RECITERS = [
   ['سعد الغامدي', 'Ghamadi_40kbps'], ['أبو بكر الشاطري', 'Abu_Bakr_Ash-Shaatree_128kbps'],
   ['هاني الرفاعي', 'Hani_Rifai_192kbps'], ['محمد الطبلاوي', 'Mohammad_al_Tablaway_128kbps'],
 ];
+if (LATIN) RECITERS.forEach(r => { r[0] = RECITER_LAT[r[1]] || r[0]; });
 
 const BASE_STROKE = 0.004; // حدّة أساسية تضاف لكل الصفحات (em)
 
@@ -224,9 +231,9 @@ function updateHeader() {
   const key = s + '|' + p + '|' + juzOf(s, a);
   if (key === lastHeader) return;
   lastHeader = key;
-  $('#hSurah').textContent = D.surahs[s - 1];
+  $('#hSurah').textContent = SN(s);
   $('#hPage').textContent = String(p); // أرقام لاتينية
-  $('#hJuz').textContent = 'الجزء ' + juzOf(s, a); // رقم لاتيني قصير لا ينقطع
+  $('#hJuz').textContent = T('الجزء {0}', juzOf(s, a)); // رقم لاتيني قصير لا ينقطع
 }
 
 let scrollQueued = false, saveTimer = 0;
@@ -302,9 +309,9 @@ function updateTextHeader() {
   const [s, a] = ref(ta); const k = s + ':' + a;
   const p = TX.ayahPage.get(k), j = TX.juz.get(k);
   const key = 't' + s + '|' + p + '|' + j; if (key === lastHeader) return; lastHeader = key;
-  $('#hSurah').textContent = D.surahs[s - 1];
+  $('#hSurah').textContent = SN(s);
   $('#hPage').textContent = String(p);
-  $('#hJuz').textContent = 'الجزء ' + j;
+  $('#hJuz').textContent = T('الجزء {0}', j);
   store.set('tpos', [s, a]);
 }
 tscroller.addEventListener('scroll', () => { requestAnimationFrame(updateTextHeader); }, { passive: true });
@@ -385,8 +392,8 @@ const W = {
 const today = (d = new Date()) => { const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 const dayAdd = (iso, k) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + k); return today(d); };
 const dayDiff = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
-const niceDate = iso => { const d = new Date(iso + 'T12:00:00'); return `${DAYNAMES[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`; };
-const DAYNAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const niceDate = iso => { const d = new Date(iso + 'T12:00:00'); return `${DAYNAMES[d.getDay()]} ${AR(d.getDate())}/${AR(d.getMonth() + 1)}`; };
+const DAYNAMES = (UL !== 'ar' && LANG_DICT.__days) || ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 // عدد أحرف كل صفحة (٦٠٤) لعداد «من قرأ حرفًا من كتاب الله»
 let PL = null; getJSON('data/page_letters.json').then(v => { PL = v; }).catch(() => {});
 const LETTERS_STEP = 10000;
@@ -415,7 +422,7 @@ setInterval(() => {
 function checkCrown() {
   const st = wirdStats(); if (!st || store.get('crownDay', '') === st.t || st.perDay(st.t) < st.target) return;
   store.set('crownDay', st.t);
-  showCrown('أتممت ورد اليوم', `${AR(st.perDay(st.t))} صفحة`);
+  showCrown(T('أتممت ورد اليوم'), T('{0} صفحة', AR(st.perDay(st.t))));
 }
 let crownBusy = 0;
 function showCrown(text, num = '') {
@@ -433,7 +440,7 @@ function checkLetters() {
   const st = wirdStats(); if (!st || st.letters == null) return;
   const m = Math.floor(st.letters / LETTERS_STEP), saved = store.get('lettersMs', null);
   const last = saved && saved.start === st.P.start ? saved.m : 0;
-  if (m > last) showCrown('اللهم تقبّل', `${ARN(m * LETTERS_STEP)} حرف`);
+  if (m > last) showCrown(T('اللهم تقبّل'), T('{0} حرف', ARN(m * LETTERS_STEP)));
   if (!saved || saved.start !== st.P.start || m !== last) store.set('lettersMs', { start: st.P.start, m });
 }
 
@@ -463,18 +470,18 @@ function barChart(days, st, title, mini = false) {
   const vals = days.map(d => st.perDay(d)), max = Math.max(st.target, ...vals, 1);
   const W0 = 340, H0 = 170, padB = 34, padT = 14, bw = Math.min(46, (W0 - 20) / days.length - 10);
   const step = (W0 - 20) / days.length, y = v => padT + (H0 - padB - padT) * (1 - v / max);
-  let g = `<svg viewBox="0 0 ${W0} ${H0}" class="wchart" role="img" aria-label="${title}">`;
+  let g = `<svg viewBox="0 0 ${W0} ${H0}" class="wchart" role="img" aria-label="${T(title)}">`;
   days.forEach((d, i) => {
     const x = W0 - 10 - step * (i + 0.5) - bw / 2, v = vals[i];
     g += `<rect x="${x}" y="${y(v)}" width="${bw}" height="${H0 - padB - y(v)}" rx="5" fill="${wirdColor(v, st.target)}" opacity="${d === st.t ? 1 : .85}"/>`;
-    g += `<text x="${x + bw / 2}" y="${y(v) - 4}" text-anchor="middle" class="wv">${v}</text>`;
+    g += `<text x="${x + bw / 2}" y="${y(v) - 4}" text-anchor="middle" class="wv">${AR(v)}</text>`;
     g += `<text x="${x + bw / 2}" y="${H0 - 18}" text-anchor="middle" class="wd">${d === st.t ? 'اليوم' : DAYNAMES[new Date(d + 'T12:00:00').getDay()]}</text>`;
-    g += `<text x="${x + bw / 2}" y="${H0 - 4}" text-anchor="middle" class="wm">${Math.round(st.secsOf(d) / 60)} د</text>`;
+    g += `<text x="${x + bw / 2}" y="${H0 - 4}" text-anchor="middle" class="wm">${T('{0} د', AR(Math.round(st.secsOf(d) / 60)))}</text>`;
   });
   // خطّا الثلث والثلثين، ثم خط الهدف
   for (const f of [1 / 3, 2 / 3]) g += `<line x1="8" x2="${W0 - 8}" y1="${y(st.target * f)}" y2="${y(st.target * f)}" stroke="#C9B48A" stroke-width="1" stroke-dasharray="2 4"/>`;
   g += `<line x1="8" x2="${W0 - 8}" y1="${y(st.target)}" y2="${y(st.target)}" stroke="#B08A3E" stroke-width="1.5" stroke-dasharray="5 4"/>`;
-  g += `<text x="34" y="${y(st.target) - 5}" text-anchor="middle" class="wt">الهدف ${st.target}</text></svg>`;
+  g += `<text x="34" y="${y(st.target) - 5}" text-anchor="middle" class="wt">${T('الهدف {0}', AR(st.target))}</text></svg>`;
   return g;
 }
 
@@ -484,7 +491,7 @@ function showWird(tab = 'day') {
   const st = wirdStats();
   if (st.read >= 604) {
     openSheet(`<div class="title" style="text-align:center">ختمت القرآن الكريم</div>
-      <div class="body" style="flex:none;text-align:center;margin:14px 0">تقبّل الله منك. أتممت ختمتك في ${AR(st.dayN)} يومًا.</div>
+      <div class="body" style="flex:none;text-align:center;margin:14px 0">${T('تقبّل الله منك. أتممت ختمتك في {0} يومًا.', AR(st.dayN), st.dayN)}</div>
       <div class="row" style="justify-content:center"><button class="tb fill" id="wNew">ختمة جديدة</button></div>`);
     if (!W.plan.done) { W.plan.done = 1; W.khatmas++; wirdSave(); }
     $('#wNew').onclick = () => { W.plan = null; wirdSave(); showWird(); };
@@ -499,14 +506,14 @@ function showWird(tab = 'day') {
   const avg = days.length ? sum / days.length : 0;
   const finish = avg > 0 ? dayAdd(st.t, Math.ceil((604 - st.read) / avg)) : null;
   let report = '';
-  if (tab === 'day') report = `<div class="wrow"><b>اليوم:</b> ${AR(todayRead)} من ${AR(st.target)} صفحة · ${AR(Math.round(st.secsOf(st.t) / 60))} دقيقة</div>`;
-  else report = `<div class="wrow"><b>${tab === 'three' ? 'آخر ٣ أيام' : 'آخر أسبوع'}:</b> ${AR(sum)} صفحة من ${AR(st.target * days.length)} · ${AR(mins)} دقيقة · المعدل ${AR(Math.round(avg * 10) / 10)} صفحة يوميًّا</div>
-    ${finish ? `<div class="wrow">بهذا المعدل تختم ${niceDate(finish)}${finish <= st.end ? ' <span class="ok">✓ في موعدك</span>' : ' <span class="late">— بعد موعدك (' + niceDate(st.end) + ')</span>'}</div>` : ''}`;
+  if (tab === 'day') report = `<div class="wrow"><b>${T('اليوم:')}</b> ${T('{0} من {1} صفحة', AR(todayRead), AR(st.target))} · ${T('{0} دقيقة', AR(Math.round(st.secsOf(st.t) / 60)))}</div>`;
+  else report = `<div class="wrow"><b>${T(tab === 'three' ? 'آخر ٣ أيام' : 'آخر أسبوع')}:</b> ${T('{0} صفحة من {1}', AR(sum), AR(st.target * days.length))} · ${T('{0} دقيقة', AR(mins))} · ${T('المعدل {0} صفحة يوميًّا', AR(Math.round(avg * 10) / 10))}</div>
+    ${finish ? `<div class="wrow">${T('بهذا المعدل تختم {0}', niceDate(finish))}${finish <= st.end ? ` <span class="ok">✓ ${T('في موعدك')}</span>` : ` <span class="late">— ${T('بعد موعدك ({0})', niceDate(st.end))}</span>`}</div>` : ''}`;
   openSheet(`
-    <div class="small">الورد · ختمة في ${AR(st.P.days)} ${st.P.days <= 10 ? 'أيام' : 'يومًا'} · اليوم ${AR(Math.min(st.dayN, st.P.days))} من ${AR(st.P.days)}</div>
+    <div class="small">${T('الورد · ختمة في {0} {1} · اليوم {2} من {3}', AR(st.P.days), st.P.days <= 10 ? 'أيام' : 'يومًا', AR(Math.min(st.dayN, st.P.days)), AR(st.P.days), st.P.days)}</div>
     <div class="wbar"><div style="width:${pct}%"></div></div>
-    <div class="wrow"><b>${AR(st.read)}</b> صفحة من ٦٠٤ (${AR(pct)}٪) · ${diff >= 0 ? `<span class="ok">متقدم ${AR(diff)} صفحة</span>` : `<span class="late">متأخر ${AR(-diff)} صفحة</span>`}</div>
-    <button class="bmrow" id="wGo">وردك اليوم: ${remainToday ? `من صفحة ${st.next} إلى ${toP}` : 'أتممته، بارك الله فيك'} ← ابدأ القراءة</button>
+    <div class="wrow">${T('<b>{0}</b> صفحة من {1} ({2}٪)', AR(st.read), AR(604), AR(pct))} · ${diff >= 0 ? `<span class="ok">${T('متقدم {0} صفحة', AR(diff))}</span>` : `<span class="late">${T('متأخر {0} صفحة', AR(-diff))}</span>`}</div>
+    <button class="bmrow" id="wGo">${T('وردك اليوم:')} ${remainToday ? T('من صفحة {0} إلى {1}', AR(st.next), AR(toP)) : T('أتممته، بارك الله فيك')} ${T('← ابدأ القراءة')}</button>
     <div class="wtabs">
       <button data-t="day" class="${tab === 'day' ? 'on' : ''}">يومي</button>
       <button data-t="three" class="${tab === 'three' ? 'on' : ''}">٣ أيام</button>
@@ -517,9 +524,9 @@ function showWird(tab = 'day') {
     <div class="small" style="text-align:center">الأخضر: الهدف كاملًا · البرتقالي: ثلثاه · الأحمر: دون ذلك · الخط المتقطع: الهدف اليومي</div>
     <div class="row"><button class="tbtn" id="wEdit">تعديل الورد</button><button class="tbtn" id="wBack">رجوع</button><button class="tbtn" id="wEnd">إنهاء الورد</button></div>
     <div class="whadith">«من قرأ حرفًا من كتاب الله فله به حسنة، والحسنة بعشر أمثالها؛ لا أقول: (ألم) حرف، ولكن: ألف حرف، ولام حرف، وميم حرف»</div>
-    ${st.letters != null ? `<div class="wletters"><div class="wlnum"><b>${ARN(st.letters)}</b> / ${ARN(st.lettersAll)} حرف</div>
+    ${st.letters != null ? `<div class="wletters"><div class="wlnum"><b>${ARN(st.letters)}</b> / ${T('{0} حرف', ARN(st.lettersAll))}</div>
       <div class="wbar wlbar"><div style="width:${(st.letters / st.lettersAll * 100).toFixed(2)}%"></div></div>
-      <div class="small">من بداية الورد · كل ${ARN(10000)} حرف يظهر تاج الوقار</div></div>` : ''}`);
+      <div class="small">${T('من بداية الورد · كل {0} حرف يظهر تاج الوقار', ARN(10000))}</div></div>` : ''}`);
   sheet.classList.add('wsheet');
   sheet.querySelector('.wtabs').onclick = e => { const b = e.target.closest('button'); if (b) showWird(b.dataset.t); };
   $('#wGo').onclick = () => { closeAll(); const [s, a] = lineRef(st.next, 0); goToAyah(s, a); };
@@ -541,7 +548,7 @@ function wirdSetup(edit = false) {
     </div>
     <div class="small" style="margin:10px 0 4px">من أين تبدأ؟</div>
     <label class="chk"><input type="radio" name="wfrom" value="1" ${edit ? '' : 'checked'}>من أول المصحف</label>
-    <label class="chk"><input type="radio" name="wfrom" value="${cur}">من موضعي الحالي (صفحة ${cur})</label>
+    <label class="chk"><input type="radio" name="wfrom" value="${cur}">${T('من موضعي الحالي (صفحة {0})', AR(cur))}</label>
     ${edit ? `<label class="chk"><input type="radio" name="wfrom" value="keep" checked>أبقِ التقدم الحالي وغيّر المدة فقط</label>` : ''}`);
   sheet.querySelector('.wopts').onclick = e => {
     const b = e.target.closest('button'); if (!b || e.target.id === 'wDays') return;
@@ -689,7 +696,7 @@ function onLongPress(el) {
   const [s, a] = ref(el);
   if (el.classList.contains('m') || el.classList.contains('tm')) return toggleBookmark(s, a, el);
   setSelected([s, a]);
-  $('#menuTitle').textContent = `${D.surahs[s - 1]} – الآية ${AR(a)}`;
+  $('#menuTitle').textContent = `${SN(s)} – ${AYA(a)}`;
   $('#menu').hidden = false; $('#veil').hidden = false;
 }
 function onDoubleTap(el, x, y) {
@@ -733,7 +740,7 @@ function toggleBookmark(s, a, el) {
   bookmark = same ? null : [s, a];
   store.set('bookmark', bookmark);
   if (bookmark) forAyah(s, a, e => { e.classList.remove('sel'); e.classList.add('bm'); });
-  toast(bookmark ? `وُضعت علامة الوقوف عند ${D.surahs[s - 1]} ${AR(a)}` : 'أُزيلت علامة الوقوف');
+  toast(bookmark ? T('وُضعت علامة الوقوف عند {0} {1}', SN(s), AR(a)) : T('أُزيلت علامة الوقوف'));
   if (bookmark && el) showExitPop(el); else hideExitPop();
 }
 // زر «خروج» صغير فوق الآية بعد وضع علامة الوقوف
@@ -787,9 +794,11 @@ function closeAll() {
 }
 $('#veil').addEventListener('click', () => { if (performance.now() - sheetOpenedAt > 500) closeAll(); });
 sheet.addEventListener('click', e => { if (e.target.closest('.xclose')) { e.stopPropagation(); closeAll(); } }, true);
+if (UL !== 'ar') $('#menu [data-act="tafsirEn"]')?.remove();   // في غير العربية: زر «التفسير» يفتح تفسير اللغة
 $('#menu').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !selected) return;
-  if (b.dataset.act === 'tafsir') { tafLang = 'ar'; store.set('tafLang', 'ar'); showTafsir(...selected); }
+  // «التفسير»: بلغة الواجهة (في العربية: السعدي)، و«Tafsir (English)» في الواجهة العربية وحدها
+  if (b.dataset.act === 'tafsir') { tafLang = UL === 'ar' ? 'ar' : TAF_TABS[1]; store.set('tafLang', tafLang); showTafsir(...selected); }
   if (b.dataset.act === 'tafsirEn') { tafLang = 'en'; store.set('tafLang', 'en'); showTafsir(...selected); }
   if (b.dataset.act === 'recite') showAudio(...selected, true);
   if (b.dataset.act === 'copy') showCopy(...selected);
@@ -798,32 +807,46 @@ $('#menu').addEventListener('click', e => {
   if (b.dataset.act === 'mut') { const r = selected; closeAll(); mutEnter(r); }
   if (b.dataset.act === 'tadabbur') { const p = D.ayahPage.get(selected.join(':')); setSelected(null); showTadabbur(p); }
 });
-const ayahTitle = (s, a) => `سورة ${D.surahs[s - 1]} – الآية ${AR(a)}`;
+const ayahTitle = (s, a) => `${SUR(s)} – ${AYA(a)}`;
 
 // ---------- التفسير ----------
 const cache = {};
 async function json(path) { return cache[path] ??= getJSON(path); }
 
-// لغة التفسير: ar = السعدي، en = المختصر بالإنجليزية (مركز تفسير)
-let tafLang = store.get('tafLang', 'ar');
-const TAF_EN_SRC = 'Al-Mukhtasar in Interpreting the Noble Qur’an — Tafsir Center for Quranic Studies';
+// مصادر التفسير: السعدي بالعربية دائمًا، ومعه تفسير بلغة الواجهة
+// (المختصر في تفسير القرآن الكريم من مركز تفسير بالإنجليزية والفرنسية والإسبانية والإيطالية والإندونيسية،
+//  وتفسير السعدي مترجمًا بالأردية والإندونيسية)
+const TAF = {
+  ar: { path: 'saadi', name: T('السعدي (عربي)'), src: 'تيسير الكريم الرحمن – السعدي', lang: 'ar' },
+  en: { path: 'en', name: 'English', src: 'Al-Mukhtasar in Interpreting the Noble Qur’an — Tafsir Center for Quranic Studies', lang: 'en' },
+  fr: { path: 'taf/fr', name: 'Français', src: 'Résumé de l’exégèse du noble Coran (Al-Mukhtasar) — Centre Tafsir des études coraniques', lang: 'fr' },
+  es: { path: 'taf/es', name: 'Español', src: 'Compendio de la exégesis del Noble Corán (Al-Mukhtasar) — Centro Tafsir de Estudios Coránicos', lang: 'es' },
+  it: { path: 'taf/it', name: 'Italiano', src: 'Compendio dell’esegesi del Nobile Corano (Al-Mukhtasar) — Centro Tafsir per gli studi coranici', lang: 'it' },
+  ur: { path: 'taf/ur', name: 'اردو', src: 'تفسیرِ سعدی (تیسیر الکریم الرحمن) — اردو ترجمہ', lang: 'ur' },
+  id: { path: 'taf/id', name: 'Al-Mukhtashar', src: 'Al-Mukhtashar fi Tafsir Al-Qur’an Al-Karim — Markaz Tafsir li Ad-Dirasat Al-Qur’aniyyah', lang: 'id' },
+  ids: { path: 'taf/ids', name: 'As-Sa‘di', src: 'Tafsir As-Sa‘di (Taisir Al-Karim Ar-Rahman) — terjemahan bahasa Indonesia', lang: 'id' },
+};
+const TAF_TABS = UL === 'ar' ? ['ar', 'en'] : UL === 'id' ? ['ar', 'id', 'ids'] : ['ar', UL];
+let tafLang = store.get('tafLang', UL === 'ar' ? 'ar' : UL);
+if (!TAF_TABS.includes(tafLang)) tafLang = TAF_TABS[1];
 async function showTafsir(s, a) {
   setSelected([s, a]);
-  const en = tafLang === 'en';
-  const arr = await json(`data/${en ? 'en' : 'saadi'}/${s}.json`);
+  const tf = TAF[tafLang] || TAF.ar, ar = tf.lang === 'ar', rtl = ar || tf.lang === 'ur';
+  const arr = await json(`data/${tf.path}/${s}.json`);
   let at = a; while (at > 1 && arr[at - 1] == null) at--;
   const raw = arr[at - 1] || '';
-  const body = en ? esc(raw).replace(/\n/g, '<br>')
+  const body = !ar ? esc(raw).replace(/\n/g, '<br>')
     : esc(raw).replace(/\{\s*(.+?)\s*\}/g, '<span class="q">﴿$1﴾</span>').replace(/\n/g, '<br>');
   const prev = a > 1 ? [s, a - 1] : s > 1 ? [s - 1, D.counts[s - 2]] : null;
   const next = a < D.counts[s - 1] ? [s, a + 1] : s < 114 ? [s + 1, 1] : null;
+  const dirA = ` dir="${rtl ? 'rtl' : 'ltr'}" lang="${tf.lang}" translate="no"`;
   openSheet(`
-    <div class="tlang"><button data-l="ar" class="${en ? '' : 'on'}">السعدي (عربي)</button><button data-l="en" class="${en ? 'on' : ''}">English</button></div>
-    <div class="small"${en ? ' dir="ltr" style="text-align:left"' : ''}>${en ? esc(TAF_EN_SRC) : 'تيسير الكريم الرحمن – السعدي'}</div>
+    <div class="tlang">${TAF_TABS.map(k => `<button data-l="${k}" class="${k === tafLang ? 'on' : ''}" translate="no">${TAF[k].name}</button>`).join('')}</div>
+    <div class="small"${dirA}>${esc(tf.src)}</div>
     <div class="title">${ayahTitle(s, a)}</div>
-    ${at !== a ? `<div class="note">${en ? `This verse is explained together with verse ${at}.` : `فُسِّرت هذه الآية مع الآية ${AR(at)}`}</div>` : ''}
+    ${at !== a ? `<div class="note">${T('فُسِّرت هذه الآية مع الآية {0}', AR(at))}</div>` : ''}
     <div class="hr"></div>
-    <div class="body${en ? ' en' : ''}" id="tBody"${en ? ' dir="ltr" lang="en"' : ''}>${body}</div>
+    <div class="body${rtl ? '' : ' en'}" id="tBody"${dirA}>${body}</div>
     <div class="row" style="align-items:center">
       <button class="tbtn" id="tPrev" ${prev ? '' : 'disabled'}>الآية السابقة</button>
       <div class="tauto">
@@ -887,8 +910,8 @@ async function showWord(s, a, wi, glyphText) {
   sheet.style.height = '';
   openSheet(`
     <div class="word">﴿${esc(word)}﴾</div>
-    <div class="body" style="flex:none;margin:8px 0;${e ? '' : 'color:var(--muted)'}">${e ? esc(e.m) : 'لم يذكر كتاب «السراج في بيان غريب القرآن» معنًى لهذه الكلمة.'}</div>
-    <div class="small">${ayahTitle(s, a)} · السراج في بيان غريب القرآن</div>`, true);
+    <div class="body" style="flex:none;margin:8px 0;${e ? '' : 'color:var(--muted)'}"${e ? ARC : ''}>${e ? esc(e.m) : 'لم يذكر كتاب «السراج في بيان غريب القرآن» معنًى لهذه الكلمة.'}</div>
+    <div class="small">${ayahTitle(s, a)} · ${T('السراج في بيان غريب القرآن')}</div>`, true);
 }
 
 async function showWordText(s, a, wi, word) {
@@ -899,8 +922,8 @@ async function showWordText(s, a, wi, word) {
   sheet.style.height = '';
   openSheet(`
     <div class="word">﴿${esc(e ? e.p : word)}﴾</div>
-    <div class="body" style="flex:none;margin:8px 0;${e ? '' : 'color:var(--muted)'}">${e ? esc(e.m) : 'لم يذكر كتاب «السراج في بيان غريب القرآن» معنًى لهذه الكلمة.'}</div>
-    <div class="small">${ayahTitle(s, a)} · السراج في بيان غريب القرآن</div>`, true);
+    <div class="body" style="flex:none;margin:8px 0;${e ? '' : 'color:var(--muted)'}"${e ? ARC : ''}>${e ? esc(e.m) : 'لم يذكر كتاب «السراج في بيان غريب القرآن» معنًى لهذه الكلمة.'}</div>
+    <div class="small">${ayahTitle(s, a)} · ${T('السراج في بيان غريب القرآن')}</div>`, true);
 }
 
 // ---------- النسخ ----------
@@ -997,7 +1020,7 @@ function showAudio(s, a, fromMenu = false) {
     <div style="font-size:21px;margin-top:8px">سرعة القراءة: <span id="aRate"></span></div>
     <input type="range" id="aRange" min="0.5" max="2" step="0.25" value="${A.rate}">
     <label class="chk"><input type="checkbox" id="aCont" ${A.cont ? 'checked' : ''}>متابعة الآيات التالية تلقائيًا</label>
-    <div class="repRow"><span>تكرار الآية:</span>${REPEATS.map(n => `<button class="rep${n === A.rep ? ' on' : ''}" data-n="${n}">${n === 0 ? '∞' : n === 1 ? 'بلا' : AR(n)}</button>`).join('')}</div>`);
+    <div class="repRow"><span>تكرار الآية:</span>${REPEATS.map(n => `<button class="rep${n === A.rep ? ' on' : ''}" data-n="${n}">${n === 0 ? '∞' : n === 1 ? (UL === 'ar' ? 'بلا' : '1×') : AR(n)}</button>`).join('')}</div>`);
   const rateLbl = () => $('#aRate').textContent = '×' + AR(String(A.rate).replace('.', '٫'));
   rateLbl();
   sheet.querySelector('.reciters').onclick = e => {
@@ -1005,7 +1028,7 @@ function showAudio(s, a, fromMenu = false) {
     if (d) { // تفعيل القارئ الافتراضي أو إلغاؤه
       const i = +d.dataset.d, was = defRec() === i;
       store.set('defaultReciter', was ? -1 : i);
-      sheet.querySelectorAll('.def').forEach(x => { const on = !was && +x.dataset.d === i; x.classList.toggle('on', on); x.textContent = (on ? '★' : '☆') + ' افتراضي'; });
+      sheet.querySelectorAll('.def').forEach(x => { const on = !was && +x.dataset.d === i; x.classList.toggle('on', on); x.textContent = (on ? '★' : '☆') + ' ' + T('افتراضي'); });
       if (was) return;
     }
     const b = e.target.closest('.rec'); if (!b) return;
@@ -1026,7 +1049,7 @@ function showAudio(s, a, fromMenu = false) {
   const simNote = () => {
     const ok = TIMED.has(RECITERS[A.rec][1]);
     $('#aSim').disabled = !ok;
-    $('#aSimNote').textContent = ok ? '' : 'المطابقة متاحة لهذه الأصوات: ' + RECITERS.filter(r => TIMED.has(r[1])).map(r => r[0]).join('، ');
+    $('#aSimNote').textContent = ok ? '' : T('المطابقة متاحة لهذه الأصوات: ') + RECITERS.filter(r => TIMED.has(r[1])).map(r => r[0]).join(LATIN ? ', ' : '، ');
   };
   simNote();
   sheet.querySelector('.reciters').addEventListener('click', simNote);
@@ -1130,8 +1153,8 @@ function showStartCards() {
   if (bookmark) {
     const [s, a] = bookmark;
     el.insertAdjacentHTML('beforeend', `<div class="scard" id="bmCard"><div class="bm-head">◆ علامة الوقوف</div>
-      <div class="bm-line">سورة ${D.surahs[s - 1]}</div>
-      <div class="bm-info"><span>الآية ${AR(a)}</span><span>صفحة ${D.ayahPage.get(s + ':' + a)}</span></div>
+      <div class="bm-line">${SUR(s)}</div>
+      <div class="bm-info"><span>${AYA(a)}</span><span>${T('صفحة {0}', AR(D.ayahPage.get(s + ':' + a)))}</span></div>
       <button class="tb fill" id="bmGo">انتقل إليها</button></div>`);
   }
   const st = wirdStats();
@@ -1139,17 +1162,21 @@ function showStartCards() {
     const days = Array.from({ length: 7 }, (_, i) => dayAdd(st.t, -i)).filter(d => d >= st.P.start);
     const todayRead = st.perDay(st.t);
     el.insertAdjacentHTML('beforeend', `<button class="scard" id="wCard"><div class="bm-head">الورد اليومي</div>
-      <div class="bm-info"><span>اليوم ${AR(todayRead)} من ${AR(st.target)} صفحة</span></div>
+      <div class="bm-info"><span>${T('اليوم {0} من {1} صفحة', AR(todayRead), AR(st.target))}</span></div>
       ${barChart(days, st, 'متابعة الورد', true)}</button>`);
   }
   el.insertAdjacentHTML('beforeend', `<button class="scard" id="tdCard"><div class="bm-head">تدبرات</div>
-    <div class="td-feat" id="tdFeat">…</div><div class="td-more">صفحة <span id="tdPage"></span> · اضغط لقراءة كل تدبرات الصفحة</div></button>`);
+    <div class="td-feat" id="tdFeat">…</div><div class="td-more">${T('صفحة {0}', '<span id="tdPage"></span>')} · ${T('اضغط لقراءة كل تدبرات الصفحة')}</div></button>`);
   el.insertAdjacentHTML('afterbegin', '<button class="xclose" id="startX" aria-label="إغلاق">✕</button>');
   document.body.appendChild(el);
   $('#startX').onclick = closeStartCards;
   const tp = currentLayoutPage() || 1;
-  $('#tdPage').textContent = tp;
-  tadabbur().then(T => { const f = $('#tdFeat'); if (f) f.textContent = T.pages[tp - 1].f; }).catch(() => {});
+  $('#tdPage').textContent = AR(tp);
+  Promise.all([tadabbur(), tadabburL()]).then(([TD, TL]) => {
+    const f = $('#tdFeat'); if (!f) return;
+    const pg = TD.pages[tp - 1], tr = TL && TL.pages[tp - 1], i = pg.r.indexOf(pg.f);
+    if (tr && i >= 0 && tr[i]) f.textContent = tr[i]; else { f.textContent = pg.f; f.dir = 'rtl'; f.setAttribute('translate', 'no'); }
+  }).catch(() => {});
   $('#tdCard').onclick = () => showTadabbur(tp);
   if ($('#bmGo')) $('#bmGo').onclick = () => { closeStartCards(); goToAyah(...bookmark, true); };
   if ($('#wCard')) $('#wCard').onclick = () => showWird(); // تبقى البطاقتان بعد الرجوع من الورد
@@ -1167,6 +1194,8 @@ document.addEventListener('pointerdown', e => {
 
 // ---------- تدبرات الصفحة (من فوائد «المختصر في تفسير القرآن الكريم») ----------
 const tadabbur = () => json('data/tadabbur.json');
+// ترجمة الفوائد بلغة الواجهة (من موسوعة القرآن الكريم quranenc.com)، مصفوفة لكل صفحة بترتيب الفوائد العربية
+const tadabburL = () => UL === 'ar' ? Promise.resolve(null) : json(`data/tad/${UL}.json`).catch(() => null);
 // «تدبر خاص»: تدبرات صاحب التطبيق من تغريداته، كل تدبر عند صفحة آيته
 let TX_ = null;
 async function tadabburX() { return TX_ ||= json('data/tadabbur_x.json').catch(() => ({ items: [] })); }
@@ -1189,18 +1218,22 @@ function loadTXA() { tadabburX().then(X => {
 const tdQ = t => esc(t).replace(/﴿([^﴾]*)﴾/g, '<span class="tdq">﴿$1﴾</span>').replace(/\n/g, '<br>');
 async function showTadabbur(p) {
   if (!p) return;
-  const T = await tadabbur(), pg = T.pages[p - 1];
+  const TD = await tadabbur(), pg = TD.pages[p - 1], TL = await tadabburL();
+  const tr = TL && TL.pages[p - 1], trOk = tr && pg.r.length && tr.every(Boolean);
   const X = await tadabburX(), mine = X.items.filter(([s, a]) => D.ayahPage.get(s + ':' + a) === p);
-  const tl = D.pages[p - 1].find(l => l[0] === 't'), sName = D.surahs[(tl ? tl[1][0][0] : 1) - 1];
+  const tl = D.pages[p - 1].find(l => l[0] === 't'), sName = SUR(tl ? tl[1][0][0] : 1);
   sheet.style.height = '';
+  const list = trOk ? `<div class="body td-list" lang="${UL}" translate="no">${tr.map(t => `<p>${esc(t)}</p>`).join('')}</div>`
+    : `<div class="body td-list"${ARC}>${pg.r.map(t => `<p>${esc(t)}</p>`).join('')}</div>`;
   openSheet(`<div class="small">تدبرات الصفحة</div>
-    <div class="title">صفحة ${p} – سورة ${sName}</div><div class="hr"></div>
+    <div class="title">${T('صفحة {0}', AR(p))} – ${sName}</div><div class="hr"></div>
     ${pg.r.length ? `<div class="tdm-h">من «المختصر في تفسير القرآن الكريم»</div>
-    <div class="body td-list">${pg.r.map(t => `<p>${esc(t)}</p>`).join('')}</div>
-    <div class="td-src">المصدر: ${esc(T.src)}</div>` : ''}
-    ${mine.length ? `<div class="tdx"><div class="tdx-h">تدبر خاص <small>(${AR(mine.length)})</small></div>
+    ${UL !== 'ar' && !trOk ? `<div class="note">${T('لا توجد ترجمة منشورة لفوائد هذه الصفحة بهذه اللغة، فهي هنا بالعربية.')}</div>` : ''}
+    ${list}
+    <div class="td-src">${T('المصدر:')} <span translate="no">${esc(trOk ? TL.src : TD.src)}</span></div>` : ''}
+    ${mine.length ? `<div class="tdx"><div class="tdx-h">${T('تدبر خاص')} <small>(${AR(mine.length)})</small></div>
       <div class="tdx-note">تأملات خاصة، وليست من «المختصر في تفسير القرآن الكريم».</div>${mine.map(([s, a, d, t]) =>
-      `<div class="tdx-i"><div class="tdx-ref">سورة ${D.surahs[s - 1]}، الآية ${AR(a)}${d ? ` <span class="tdx-y">(${AR(d.slice(0, 4))})</span>` : ''}</div><p>${tdQ(t)}</p></div>`).join('')}
+      `<div class="tdx-i"><div class="tdx-ref">${SUR(s)}${LATIN ? ',' : '،'} ${AYA(a)}${d ? ` <span class="tdx-y">(${AR(d.slice(0, 4))})</span>` : ''}</div><p${ARC}>${tdQ(t)}</p></div>`).join('')}
 </div>` : ''}
     <div class="row"><button class="tbtn" id="tdPrev" ${p > 1 ? '' : 'disabled'}>الصفحة السابقة</button>
       <button class="tbtn" id="tdGo">اذهب إلى الصفحة</button>
@@ -1240,7 +1273,7 @@ function onSwipe(el, fn) {
 // النقر على عبارة ملوّنة يفتح مواضعها، مع «اقتراح فك التشابه».
 const MUT = { on: false, data: null, words: null, scope: store.get('mutScope', 'all'), pos: store.get('mutPos', 'all') === 'end' ? 'end' : 'all', surah: 0 };
 const MUT_POS = { end: 'خواتيم الآيات' };
-const mrat = n => n === 2 ? 'مرتين' : n <= 10 ? `${AR(n)} مرات` : `${AR(n)} مرة`;
+const mrat = n => UL !== 'ar' ? T('{0} مرات', AR(n), n) : n === 2 ? 'مرتين' : n <= 10 ? `${AR(n)} مرات` : `${AR(n)} مرة`;
 function mutKind(sp, n) { return sp[1] === n ? 'end' : 'mid'; }
 async function mutLoad() {
   MUT.data ||= await json('data/mut.json');
@@ -1286,13 +1319,13 @@ async function mutEnter(r) {
 $('#mutBack').onclick = () => { if (MUT.back) showMutAt(...MUT.back); };
 function mutExit() { $('#mutBack').hidden = true; MUT.on = false; document.body.classList.remove('mut'); $('#mutBar').hidden = true; mutClear(); }
 function mutBarText() {
-  $('#mutScope').textContent = (MUT.scope === 'surah' ? 'سورة ' + D.surahs[MUT.surah - 1] : 'المصحف كله') +
-    (MUT.pos === 'all' ? '' : ' · ' + MUT_POS[MUT.pos]);
+  $('#mutScope').textContent = (MUT.scope === 'surah' ? SUR(MUT.surah) : T('المصحف كله')) +
+    (MUT.pos === 'all' ? '' : ' · ' + T(MUT_POS[MUT.pos]));
 }
 function showMutSettings() {
   const opt = (name, v, t) => `<button class="mchip${MUT[name] === v ? ' on' : ''}" data-${name}="${v}">${t}</button>`;
   openSheet(`<div class="title">إعدادات مصحف المتشابهات</div><div class="hr"></div>
-    <div class="mlabel">النطاق</div><div class="mchips">${opt('scope', 'all', 'المصحف كله')}${opt('scope', 'surah', 'سورة ' + D.surahs[MUT.surah - 1])}</div>
+    <div class="mlabel">النطاق</div><div class="mchips">${opt('scope', 'all', 'المصحف كله')}${opt('scope', 'surah', SUR(MUT.surah))}</div>
     <div class="mlabel">ما يُلوَّن</div><div class="mchips">${opt('pos', 'all', 'كل المتشابهات')}${opt('pos', 'end', 'خواتيم الآيات فقط')}</div>
     <div class="mlabel">الألوان</div>
     <div class="mlegend"><span><i class="mu-mid"></i>عبارة متشابهة</span><span><i class="mu-end"></i>خاتمة آية متشابهة</span></div>
@@ -1325,10 +1358,10 @@ function mutHint(ph, pi) {
   const lines = rows.map(r => {
     const ub = cb.get(mnorm(r.before)) === 1, ua = ca.get(mnorm(r.after[0] || '')) === 1;
     const q = t => `«<span class="mq">${esc(t)}</span>»`;
-    const say = ua ? `بعدها ${q(r.after.join(' '))}` : ub ? `قبلها ${q(r.before)}` : (r.after.length ? `بعدها ${q(r.after.join(' '))}` : 'وهي آخر الآية');
-    return `<div class="mhrow"><div class="mhsur">${D.surahs[r.s - 1]} ${AR(r.a)}</div>
+    const say = ua ? T('بعدها {0}', q(r.after.join(' '))) : ub ? T('قبلها {0}', q(r.before)) : (r.after.length ? T('بعدها {0}', q(r.after.join(' '))) : T('وهي آخر الآية'));
+    return `<div class="mhrow"><div class="mhsur">${SN(r.s)} ${AR(r.a)}</div>
       <div class="mhtxt">${mark(r.before, cb.get(mnorm(r.before)))} <span class="mhph">${esc(ph[0])}</span> ${r.after.length ? mark(r.after[0], ca.get(mnorm(r.after[0]))) + (r.after[1] ? ' ' + esc(r.after[1]) : '') : '<span class="mnone">(آخر الآية)</span>'}</div>
-      <div class="mhsay">في ${D.surahs[r.s - 1]}: ${say}</div></div>`;
+      <div class="mhsay">${T('في {0}:', SN(r.s))} ${say}</div></div>`;
   }).join('');
   // من كتب أهل العلم في المتشابه: مسائلهم في هذه المواضع، كل كتاب في قسم يُفتح ويُطوى
   const K = MUT.books, kid = (K && K.pk[pi]) || [];   // المسائل التي تتكلم عن هذه العبارة نفسها
@@ -1361,20 +1394,20 @@ function showMutAt(s, a, i, pick, tab) {
   const groups = [[sp[2], 'العبارة كاملة'], ...sp[3].map(x => [x[2], ''])];
   const occ = ph[2].map(([os, oa, ow]) => {
     const cur = os === s && oa === a;
-    return `<div class="mocc${cur ? ' cur' : ''}"><div class="mhead"><span class="msur">سورة ${D.surahs[os - 1]}</span><span class="mano">الآية ${AR(oa)}</span>${cur ? '<span class="mcur">الموضع الحالي</span>' : ''}</div>
+    return `<div class="mocc${cur ? ' cur' : ''}"><div class="mhead"><span class="msur">${SUR(os)}</span><span class="mano">${AYA(oa)}</span>${cur ? '<span class="mcur">الموضع الحالي</span>' : ''}</div>
       <div class="mtxt">${mutAyahHTML(os, oa, ow, ow + ph[1] - 1, true)}</div>
       ${cur ? '' : `<button class="mgo" data-go="${os}:${oa}">اذهب إليها ←</button>`}</div>`;
   }).join('');
-  const simH = sim.map(([os, oa]) => `<div class="mocc"><div class="mhead"><span class="msur">سورة ${D.surahs[os - 1]}</span><span class="mano">الآية ${AR(oa)}</span></div>
+  const simH = sim.map(([os, oa]) => `<div class="mocc"><div class="mhead"><span class="msur">${SUR(os)}</span><span class="mano">${AYA(oa)}</span></div>
       <div class="mtxt">${mutAyahHTML(os, oa, 0, -1, false)}</div><button class="mgo" data-go="${os}:${oa}">اذهب إليها ←</button></div>`).join('');
   sheet.style.height = '';
   openSheet(`<div class="small">مصحف المتشابهات</div>
     <div class="mphrase">${esc(ph[0])}</div>
-    <div class="mcount">تتكرر في المصحف كله ${mrat(ph[2].length)} <button class="mshare" id="mutShare">مشاركة ↗</button></div>
+    <div class="mcount">${T('تتكرر في المصحف كله {0}', mrat(ph[2].length))} <button class="mshare" id="mutShare">مشاركة ↗</button></div>
     ${groups.length > 1 ? `<div class="mlabel">عبارات داخلها أكثر تكرارًا</div><div class="mchips">${groups.map(([g, t]) =>
       `<button class="mchip${g === pi ? ' on' : ''}" data-ph="${g}">${esc(t || MUT.data.ph[g][0])} <small>${AR(MUT.data.ph[g][2].length)}</small></button>`).join('')}</div>` : ''}
-    <div class="mtabs"><button data-tab="exact" class="${tab === 'exact' ? 'on' : ''}">المطابق ${AR(ph[2].length)}</button>
-      <button data-tab="sim" class="${tab === 'sim' ? 'on' : ''}" ${sim.length ? '' : 'disabled'}>آيات مشابهة ${AR(sim.length)}</button>
+    <div class="mtabs"><button data-tab="exact" class="${tab === 'exact' ? 'on' : ''}">${T('المطابق')} ${AR(ph[2].length)}</button>
+      <button data-tab="sim" class="${tab === 'sim' ? 'on' : ''}" ${sim.length ? '' : 'disabled'}>${T('آيات مشابهة')} ${AR(sim.length)}</button>
       <button data-tab="hint" class="${tab === 'hint' ? 'on' : ''}">فك التشابه</button></div>
     <div class="mlist">${tab === 'exact' ? occ : tab === 'sim' ? simH + '<div class="note">الآيات المشابهة من قاعدة بيانات المتشابهات المفتوحة المبنية على عمل القارئ إدريس العاصم رحمه الله.</div>' : mutHint(ph, pi)}</div>`);
   $('#mutShare').onclick = () => mutShare(ph);
@@ -1526,7 +1559,8 @@ document.addEventListener('pointerdown', e => {
   const el = $('#tip'); if (el && !el.contains(e.target)) closeTip(false);
 }, true);
 const TIPS = [
-  'التفسير الإنجليزي: في نافذة التفسير زرّان أعلاها: «السعدي (عربي)» و«English» للمختصر في تفسير القرآن بالإنجليزية من مركز تفسير. ومن قائمة الآية أيضًا «Tafsir (English)».',
+  'اللغات: «مثاني» بسبع لغات: العربية والإنجليزية والفرنسية والإسبانية والإيطالية والأردية والإندونيسية. تختار اللغة عند أول فتح، وتغيّرها من فهرس السور بزر «🌐 اللغة»، وفيه أيضًا «التعريف بمثاني». فتُترجم القوائم والنوافذ والتلميحات، ويظهر التفسير والتدبرات بلغتك.',
+  'التفسير بلغتك: في أعلى نافذة التفسير أزرار: «السعدي (عربي)» وتفسير بلغة الواجهة: «المختصر في تفسير القرآن الكريم» من مركز تفسير بالإنجليزية والفرنسية والإسبانية والإيطالية والإندونيسية، وتفسير السعدي مترجمًا بالأردية والإندونيسية. وفي الواجهة العربية زر «English»، ومن قائمة الآية «Tafsir (English)».',
   'انقر على الصفحة لتشغيل التمرير التلقائي، وانقر مرة أخرى لإيقافه. وزرّا + و − الأحمران لضبط سرعته.',
   'اضغط ضغطة مطوّلة على أي آية لتظهر قائمة فيها: التلاوة بأصوات عدد من القراء، وتفسير السعدي.',
   'زر «نص» أعلى الشاشة يعرض القرآن نصًّا بخط المصحف يلتف مع الشاشة، وتكبّره وتصغّره بإصبعين.',
@@ -1581,7 +1615,7 @@ function showTips() {
     });
   }
   const paint = () => {
-    el.querySelector('.count').textContent = `تلميح ${AR(tipIdx + 1)} من ${AR(TIPS.length)}`;
+    el.querySelector('.count').textContent = T('تلميح {0} من {1}', AR(tipIdx + 1), AR(TIPS.length));
     el.querySelector('.tip-text').textContent = TIPS[tipIdx];
   };
   paint();
@@ -1625,15 +1659,16 @@ function runSearch(q) {
 }
 // البحث عن صفحة أو جزء: «460» أو «صفحة 460» أو «الجزء 5» أو «الجزء الخامس»
 function specialResults(q) {
-  const t = q.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
+  const t = q.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim();
   const num = (t.match(/\d+/) || [])[0], n = num ? +num : 0;
-  const wantPage = /صفح|^ص\s*\d/.test(t), wantJuz = /جز/.test(t);
+  // بالعربية، وبكلمات لغات الواجهة: page / pagina / halaman / صفحہ، وjuz / yuz / پارہ
+  const wantPage = /صفح|^ص\s*\d|^(p\.?|pag|pág|page|halaman|hlm)/i.test(t), wantJuz = /جز|^(juz|yuz|para|پارہ|پاره)/i.test(t);
   const out = [];
   const pageItem = p => {
     const [s, a] = lineRef(p, 0);
-    return { kind: 'page', n: p, title: `صفحة ${p}`, sub: `سورة ${D.surahs[s - 1]}، تبدأ بالآية ${AR(a)}` };
+    return { kind: 'page', n: p, title: T('صفحة {0}', AR(p)), sub: T('{0}، تبدأ بالآية {1}', SUR(s), AR(a)) };
   };
-  const juzItem = j => ({ kind: 'juz', n: j, title: `الجزء ${JUZ_NAMES[j - 1]}`, sub: `يبدأ بسورة ${D.surahs[JUZ[j - 1][0] - 1]}، الآية ${AR(JUZ[j - 1][1])}` });
+  const juzItem = j => ({ kind: 'juz', n: j, title: JN(j), sub: T('يبدأ بسورة {0}، الآية {1}', SN(JUZ[j - 1][0]), AR(JUZ[j - 1][1])) });
   if (n) {
     if (!wantJuz && n >= 1 && n <= 604) out.push(pageItem(n));
     if (!wantPage && n >= 1 && n <= 30) out.push(juzItem(n));
@@ -1664,10 +1699,10 @@ $('#hSearch').onclick = () => {
     const special = specialResults(inp.value);
     const { list, qn, qk } = runSearch(inp.value);
     store.set('lastSearch', inp.value);
-    $('#scount').textContent = qn.length < 2 && !special.length ? '' : list.length ? `${AR(list.length)} نتيجة` : (special.length ? '' : 'لا نتائج');
+    $('#scount').textContent = qn.length < 2 && !special.length ? '' : list.length ? T('{0} نتيجة', AR(list.length), list.length) : (special.length ? '' : T('لا نتائج'));
     $('#slist').innerHTML = special.map(x => `<button class="sres special" data-kind="${x.kind}" data-n="${x.n}"><div class="sref">${x.title}</div><div class="stext">${x.sub}</div></button>`).join('') +
       list.slice(0, 300).map(x =>
-      `<button class="sres" data-s="${x.s}" data-a="${x.a}" data-p="${x.p}"><div class="sref">سورة ${D.surahs[x.s - 1]}، الآية ${AR(x.a)} – صفحة ${AR(x.p)}</div><div class="stext">${highlightWords(x, qn, qk)}</div></button>`).join('') +
+      `<button class="sres" data-s="${x.s}" data-a="${x.a}" data-p="${x.p}"><div class="sref">${SUR(x.s)}${LATIN ? ',' : '،'} ${AYA(x.a)} – ${T('صفحة {0}', AR(x.p))}</div><div class="stext">${highlightWords(x, qn, qk)}</div></button>`).join('') +
       (list.length > 300 ? `<div class="scount" style="text-align:center;padding:10px">تُعرض أول ٣٠٠ نتيجة؛ زد كلمات البحث لتضييقها</div>` : '');
   };
   inp.oninput = () => { clearTimeout(t); t = setTimeout(go, 200); };
@@ -1692,7 +1727,7 @@ const MEM_CLS = { wrong_word: 'mwrong', omitted_word: 'momit', added_word: 'madd
 const MEM_NAME = { wrong_word: 'كلمة مبدّلة', omitted_word: 'كلمة متروكة', added_word: 'زيادة', skipped_passage: 'مقطع متخطّى' };
 const MEM_W = { wrong_word: 1, omitted_word: 1, added_word: 0.5, skipped_passage: 3 };
 // العدد مع المعدود: ١ خطأ، ٢ خطآن، ٣–١٠ أخطاء، وما فوقها خطأ
-const arCount = (n, one, two, few) => n === 1 ? `${one} واحد` : n === 2 ? two : n <= 10 ? `${AR(n)} ${few}` : `${AR(n)} ${one}`;
+const arCount = (n, one, two, few) => UL !== 'ar' ? T('{0} ' + few, AR(n), n) : n === 1 ? `${one} واحد` : n === 2 ? two : n <= 10 ? `${AR(n)} ${few}` : `${AR(n)} ${one}`;
 let wordsByAyah = null;
 function ayahWords(s, a) {
   if (!wordsByAyah) {
@@ -1739,11 +1774,11 @@ function showMemStart(s, a) {
   const surahEnd = D.counts[s - 1];
   sheet.style.height = '';
   openSheet(`<div class="small">مراجعة الحفظ</div>
-    <div class="title">سورة ${D.surahs[s - 1]}، من الآية ${AR(a)}</div>
+    <div class="title">${SUR(s)}${LATIN ? ',' : '،'} ${T('من الآية {0}', AR(a))}</div>
     <div class="small" style="margin:6px 0 10px">تُخفى الكلمات، فاتلُ من حفظك، وتظهر كل كلمة بعد أن تقرأها. الخطأ يظهر بالأحمر، والكلمة المتروكة بالبرتقالي. يعمل المحرك على جهازك ولا يُرسل صوتك إلى أي مكان.</div>
-    <button class="bmrow" data-to="${pageEnd}">📄 إلى آخر الصفحة (${pageEnd === a ? 'آية واحدة' : pageEnd - a === 1 ? 'آيتان' : AR(pageEnd - a + 1) + (pageEnd - a + 1 > 10 ? ' آية' : ' آيات')})</button>
-    ${surahEnd > pageEnd ? `<button class="bmrow" data-to="${Math.min(surahEnd, a + 19)}">📖 ${surahEnd - a + 1 > 20 ? 'عشرون آية' : 'إلى آخر السورة'} (حتى الآية ${AR(Math.min(surahEnd, a + 19))})</button>` : ''}
-    ${surahEnd > a + 19 ? `<button class="bmrow" data-to="${surahEnd}">📚 إلى آخر السورة (حتى الآية ${AR(surahEnd)})</button>` : ''}
+    <button class="bmrow" data-to="${pageEnd}">📄 ${T('إلى آخر الصفحة')} (${UL !== 'ar' ? T('{0} آيات', AR(pageEnd - a + 1), pageEnd - a + 1) : pageEnd === a ? 'آية واحدة' : pageEnd - a === 1 ? 'آيتان' : AR(pageEnd - a + 1) + (pageEnd - a + 1 > 10 ? ' آية' : ' آيات')})</button>
+    ${surahEnd > pageEnd ? `<button class="bmrow" data-to="${Math.min(surahEnd, a + 19)}">📖 ${T(surahEnd - a + 1 > 20 ? 'عشرون آية' : 'إلى آخر السورة')} (${T('حتى الآية {0}', AR(Math.min(surahEnd, a + 19)))})</button>` : ''}
+    ${surahEnd > a + 19 ? `<button class="bmrow" data-to="${surahEnd}">📚 ${T('إلى آخر السورة')} (${T('حتى الآية {0}', AR(surahEnd))})</button>` : ''}
     <button class="bmrow" id="memStats" style="background:#F4EFE3;color:#6B4E16">📈 مؤشر جودة الحفظ</button>
     <div class="small" style="margin-top:8px">أول مرة يُنزَّل نموذج التعرّف (نحو ٢٥ إلى ٦٨ ميغابايت) ثم يعمل دون اتصال. لا يفحص التجويد والنطق بعد.</div>`);
   sheet.querySelectorAll('[data-to]').forEach(b => b.onclick = () => {
@@ -1769,7 +1804,7 @@ async function startMem(s, from, to, prepared) {
   try {
     await loadMemLib();
     if (!MEM.tilawa) MEM.tilawa = await MEM_LIB.createTilawa({
-      onProgress: p => { if (MEM.on) memStatus(p.fromCache ? 'يجهّز محرك المراجعة…' : `تنزيل نموذج المراجعة (مرة واحدة): ${AR(Math.round(p.fraction * 100))}٪`); }
+      onProgress: p => { if (MEM.on) memStatus(p.fromCache ? 'يجهّز محرك المراجعة…' : T('تنزيل نموذج المراجعة (مرة واحدة): {0}٪', AR(Math.round(p.fraction * 100)))); }
     });
     if (!MEM.on) { prepared?.release?.(); return; }
     await memListen(from, prepared);
@@ -1788,7 +1823,7 @@ async function memListen(fromAyah, prepared) {
   MEM.session = session;
   MEM.unsub = session.subscribe(memEvent);
   MEM.mic = await MEM.tilawa.listen(session, prepared ? { prepared } : {});
-  memStatus(fromAyah === MEM.from ? 'ابدأ التلاوة من حفظك…' : `أعد تلاوة الآية ${AR(fromAyah)}…`);
+  memStatus(fromAyah === MEM.from ? 'ابدأ التلاوة من حفظك…' : T('أعد تلاوة الآية {0}…', AR(fromAyah)));
 }
 // «أعد الآية»: تُخفى الآية الحالية وما بعدها وتُمحى أخطاؤها، وتبدأ جلسة جديدة منها. «من البداية»: المقطع كله.
 async function memRestart(whole) {
@@ -1853,7 +1888,7 @@ const memStatus = t => { const el = $('#memStatus'); if (el) el.textContent = t;
 function memCount() {
   const el = $('#memCount'); if (!el) return;
   const n = MEM.upto + 1, er = MEM.errs.size;
-  el.textContent = `${AR(n)} من ${AR(MEM.keys.length)} كلمة · ${er ? arCount(er, 'خطأ', 'خطآن', 'أخطاء') : 'لا أخطاء'}`;
+  el.textContent = `${T('{0} من {1} كلمة', AR(n), AR(MEM.keys.length))} · ${er ? arCount(er, 'خطأ', 'خطآن', 'أخطاء') : T('لا أخطاء')}`;
   if (n) memStatus('أستمع…');
 }
 async function memCmd(c) {
@@ -1899,12 +1934,12 @@ function memReport() {
   const s = MEM.s;
   sheet.style.height = '';
   openSheet(`<div class="small">نتيجة مراجعة الحفظ</div>
-    <div class="title">سورة ${D.surahs[s - 1]}: الآيات ${AR(MEM.from)}–${AR(MEM.to)}</div>
+    <div class="title">${SUR(s)}: ${T('الآيات {0}–{1}', AR(MEM.from), AR(MEM.to))}</div>
     <div class="mscore" style="--c:${col}"><b>${AR(score)}٪</b><span>${g}</span></div>
-    <div class="small" style="text-align:center">${AR(words)} من ${AR(MEM.keys.length)} كلمة · ${errs.length ? Object.entries(by).map(([k, n]) => `${MEM_NAME[k]}: ${AR(n)}`).join(' · ') : 'بلا أخطاء، بارك الله فيك'}</div>
+    <div class="small" style="text-align:center">${T('{0} من {1} كلمة', AR(words), AR(MEM.keys.length))} · ${errs.length ? Object.entries(by).map(([k, n]) => `${T(MEM_NAME[k])}: ${AR(n)}`).join(' · ') : T('بلا أخطاء، بارك الله فيك')}</div>
     ${errs.length ? `<div class="list" style="margin-top:8px">${errs.map(e => {
       const k = memKey(e.location.surah, e.location.ayah, e.location.word);
-      return `<button class="item" data-k="${k}"><span class="mdot ${MEM_CLS[e.errorClass]}"></span>«${esc(MEM.text.get(k) || '')}» — ${MEM_NAME[e.errorClass]}${e.errorClass === 'skipped_passage' && e.span > 1 ? ` (${AR(e.span)} كلمة)` : ''}<span class="p">الآية ${AR(e.location.ayah)}</span></button>`;
+      return `<button class="item" data-k="${k}"><span class="mdot ${MEM_CLS[e.errorClass]}"></span>«${esc(MEM.text.get(k) || '')}» — ${T(MEM_NAME[e.errorClass])}${e.errorClass === 'skipped_passage' && e.span > 1 ? ` (${T('{0} كلمة', AR(e.span), e.span)})` : ''}<span class="p">${AYA(e.location.ayah)}</span></button>`;
     }).join('')}</div>` : ''}
     <div class="row" style="margin-top:10px"><button class="tbtn" id="memAgain">إعادة المراجعة</button><button class="tbtn" id="memStats2">📈 مؤشر جودة الحفظ</button></div>
     <div class="small" style="margin-top:8px;opacity:.7">محرك المراجعة: Tilawa (مفتوح المصدر، tilawa.dev)</div>`);
@@ -1950,12 +1985,12 @@ function showMemStats() {
   const top = [...weak].filter(x => x[1] > 1).sort((x, y) => y[1] - x[1]).slice(0, 8);
   openSheet(`<div class="small">مؤشر جودة الحفظ</div>
     <div class="mscore" style="--c:${col}"><b>${AR(all)}٪</b><span>${g}</span></div>
-    <div class="small" style="text-align:center">${log.length === 1 ? 'مراجعة واحدة' : log.length === 2 ? 'مراجعتان' : AR(log.length) + (log.length <= 10 ? ' مراجعات' : ' مراجعة')} في ${bySurah.size === 1 ? 'سورة واحدة' : bySurah.size === 2 ? 'سورتين' : AR(bySurah.size) + (bySurah.size <= 10 ? ' سور' : ' سورة')}</div>
+    <div class="small" style="text-align:center">${UL !== 'ar' ? T('{0} مراجعات في {1} سور', AR(log.length), AR(bySurah.size), log.length, bySurah.size) : `${log.length === 1 ? 'مراجعة واحدة' : log.length === 2 ? 'مراجعتان' : AR(log.length) + (log.length <= 10 ? ' مراجعات' : ' مراجعة')} في ${bySurah.size === 1 ? 'سورة واحدة' : bySurah.size === 2 ? 'سورتين' : AR(bySurah.size) + (bySurah.size <= 10 ? ' سور' : ' سورة')}`}</div>
     <div class="small" style="margin-top:8px;color:var(--ink)">آخر المراجعات (الأحدث يمينًا)</div>${chart}
-    <div class="list">${rows.map(r => `<button class="item" data-s="${r.s}"><span class="mbar"><i style="width:${r.v}%;background:${memGrade(r.v)[1]}"></i></span>سورة ${D.surahs[r.s - 1]}<span class="p">${AR(r.v)}٪ ${r.trend} · ${r.n === 1 ? 'مراجعة' : r.n === 2 ? 'مراجعتان' : AR(r.n) + (r.n <= 10 ? ' مراجعات' : ' مراجعة')}</span></button>`).join('')}</div>
+    <div class="list">${rows.map(r => `<button class="item" data-s="${r.s}"><span class="mbar"><i style="width:${r.v}%;background:${memGrade(r.v)[1]}"></i></span>${SUR(r.s)}<span class="p">${AR(r.v)}${LATIN ? '%' : '٪'} ${r.trend} · ${UL !== 'ar' ? T('{0} مراجعات', AR(r.n), r.n) : r.n === 1 ? 'مراجعة' : r.n === 2 ? 'مراجعتان' : AR(r.n) + (r.n <= 10 ? ' مراجعات' : ' مراجعة')}</span></button>`).join('')}</div>
     ${top.length ? `<div class="small" style="margin-top:8px;color:var(--ink)">مواضع يتكرر فيها الخطأ</div><div class="list">${top.map(([k, n]) => {
       const [s, a, w] = k.split(':').map(Number), t = (ayahWords(s, a).find(x => x[0] === w) || [0, ''])[1];
-      return `<button class="item" data-go="${s}:${a}">«${esc(t)}»<span class="p">${D.surahs[s - 1]} ${AR(a)} · ${n === 2 ? 'مرتان' : AR(n) + (n <= 10 ? ' مرات' : ' مرة')}</span></button>`;
+      return `<button class="item" data-go="${s}:${a}">«${esc(t)}»<span class="p">${SN(s)} ${AR(a)} · ${UL !== 'ar' ? T('{0} مرات', AR(n), n) : n === 2 ? 'مرتان' : AR(n) + (n <= 10 ? ' مرات' : ' مرة')}</span></button>`;
     }).join('')}</div>` : ''}`);
   sheet.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const s = +b.dataset.s; closeAll(); goToAyah(s, 1); });
   sheet.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const [s, a] = b.dataset.go.split(':').map(Number); closeAll(); goToAyah(s, a, true); });
@@ -2009,11 +2044,11 @@ function voiceCommand(raw, needWake) {
   const n = normAr(t);
   if (/^(ال)?(صفح|ص\b)/.test(n)) {
     const p = voiceNumber(t.replace(/^\S+/, ''));
-    if (p >= 1 && p <= 604) { closeAll(); goToPageAny(p); toast(`صفحة ${AR(p)}`); return true; }
+    if (p >= 1 && p <= 604) { closeAll(); goToPageAny(p); toast(T('صفحة {0}', AR(p))); return true; }
   }
   if (/^(ال)?جز/.test(n)) {
     const j = voiceNumber(t.replace(/^\S+/, ''));
-    if (j >= 1 && j <= 30) { closeAll(); goToAyah(...JUZ[j - 1]); toast(`الجزء ${JUZ_NAMES[j - 1]}`); return true; }
+    if (j >= 1 && j <= 30) { closeAll(); goToAyah(...JUZ[j - 1]); toast(JN(j)); return true; }
   }
   // «ابحث …» أو «كلمة …»: بحث في كلمات القرآن
   const f = t.match(/^(ابحث|إبحث|بحث|البحث|كلمه|كلمة|كلمات)\s+(عن\s+)?/);
@@ -2021,12 +2056,12 @@ function voiceCommand(raw, needWake) {
   // «سورة …»: انتقال إلى السورة وحدها
   if (/^سور[ةه]\s/.test(t)) {
     const s = voiceSurah(t);
-    if (s) { closeAll(); goToAyah(s, 1); toast(`سورة ${D.surahs[s - 1]}`); } else toast(`لم أجد سورة باسم: ${t.replace(/^سور[ةه]\s+/, '')}`);
+    if (s) { closeAll(); goToAyah(s, 1); toast(SUR(s)); } else toast(`لم أجد سورة باسم: ${t.replace(/^سور[ةه]\s+/, '')}`);
     return true;
   }
   // الاسم وحده: سورة إن طابق اسمها تمامًا، وإلا بحث في الكلمات
   const s = voiceSurah(t, true);
-  if (s) { closeAll(); goToAyah(s, 1); toast(`سورة ${D.surahs[s - 1]}`); return true; }
+  if (s) { closeAll(); goToAyah(s, 1); toast(SUR(s)); return true; }
   return voiceFind(t);
 }
 function voiceFind(q) {
@@ -2074,7 +2109,7 @@ if (SR) {
 // لا تصحح الشاشة النظر، لكن الخط الأكبر والأثقل يريح العين ويسمح بإبعاد الجوال.
 // يكبر خط وضع النص ربعًا لكل درجة، ويثقل الحرف بحسب الدرجة.
 const VISION = [0, 1, 1.5, 2, 2.5, 2.75, 3], TBASE = 26;
-const visionLabel = v => v ? AR(String(v).replace('.', '٫')) : 'بلا';
+const visionLabel = v => v ? AR(String(v).replace('.', '٫')) : T('بلا');
 function applyVision(v, resize) {
   document.documentElement.style.setProperty('--vstroke', (v * 0.011).toFixed(4) + 'em');
   if (resize) tsize(Math.round(TBASE * (1 + 0.25 * v)));
@@ -2091,7 +2126,7 @@ function showVision() {
     const v = +b.dataset.v; store.set('vision', v); closeAll();
     applyVision(v, true);
     if (v && mode !== 'text') await setMode('text');
-    toast(v ? `مقاس النظر ${visionLabel(v)}: خط أكبر وأثقل` : 'أُعيد الخط إلى حجمه المعتاد');
+    toast(v ? T('مقاس النظر {0}: خط أكبر وأثقل', visionLabel(v)) : T('أُعيد الخط إلى حجمه المعتاد'));
   };
 }
 
@@ -2127,17 +2162,21 @@ function showVision() {
 $('#hSurah').onclick = () => {
   sheet.style.height = '85vh';
   openSheet(`<div class="title">فهرس السور</div>
-    ${bookmark ? `<button class="bmrow" id="goBm">◆ علامة الوقوف: ${ayahTitle(...bookmark)}</button>` : ''}
+    ${bookmark ? `<button class="bmrow" id="goBm">◆ ${T('علامة الوقوف:')} ${ayahTitle(...bookmark)}</button>` : ''}
+    <button class="bmrow" id="langBtn" style="background:#EAF3EF;color:var(--accent)">🌐 ${T('اللغة:')} <span translate="no">${(LANGS.find(l => l[0] === UL) || LANGS[0])[1]}</span></button>
+    <button class="bmrow" id="aboutBtn" style="background:#EAF3EF;color:var(--accent)">ⓘ <span translate="no">${(LANGS.find(l => l[0] === UL) || LANGS[0])[3]}</span></button>
     <button class="bmrow" id="showTipsBtn" style="background:#FBF6EC;color:#7A2430">💡 عرض التلميحات</button>
-    ${SCAN ? `<button class="bmrow" id="scanBtn" style="background:#F4EFE3;color:#6B4E16">🖼 صفحات المصحف: ${store.get('scan', true) ? 'صور مصحف المدينة ١٤٤١' : 'الخط'}</button>` : ''}
+    ${SCAN ? `<button class="bmrow" id="scanBtn" style="background:#F4EFE3;color:#6B4E16">🖼 ${T('صفحات المصحف:')} ${T(store.get('scan', true) ? 'صور مصحف المدينة ١٤٤١' : 'الخط')}</button>` : ''}
     <button class="bmrow" id="memStatsBtn" style="background:#F4EFE3;color:#6B4E16">📈 مؤشر جودة الحفظ</button>
-    <button class="bmrow" id="visionBtn" style="background:#EEF2F8;color:#2F4F7A">👓 مقاس النظر: ${visionLabel(store.get('vision', 0))}</button>
-    ${canFull() && !isStandalone() ? `<button class="bmrow" id="fullBtn" style="background:#EAF3EF;color:var(--accent)">⛶ ${inFull() ? 'الخروج من ملء الشاشة' : 'ملء الشاشة دون شريط العنوان'}</button>` : ''}
-    <div class="list">${D.surahs.map((n, i) => `<button class="item" data-s="${i + 1}" data-p="${D.surahPage[i + 1]}"><span class="n">${AR(i + 1)}</span>سورة ${n}<span class="p">ص ${AR(D.surahPage[i + 1])}</span></button>`).join('')}</div>`);
+    <button class="bmrow" id="visionBtn" style="background:#EEF2F8;color:#2F4F7A">👓 ${T('مقاس النظر:')} ${visionLabel(store.get('vision', 0))}</button>
+    ${canFull() && !isStandalone() ? `<button class="bmrow" id="fullBtn" style="background:#EAF3EF;color:var(--accent)">⛶ ${T(inFull() ? 'الخروج من ملء الشاشة' : 'ملء الشاشة دون شريط العنوان')}</button>` : ''}
+    <div class="list">${D.surahs.map((n, i) => `<button class="item" data-s="${i + 1}" data-p="${D.surahPage[i + 1]}"><span class="n">${AR(i + 1)}</span>${SUR(i + 1)}<span class="p">${T('ص {0}', AR(D.surahPage[i + 1]))}</span></button>`).join('')}</div>`);
   if ($('#fullBtn')) $('#fullBtn').onclick = () => {
     const on = !inFull(); closeAll(); if (on) enterFull(); else exitFull();
   };
   $('#showTipsBtn').onclick = () => { store.set('hideTips', false); closeAll(); showTips(); };
+  $('#langBtn').onclick = () => { closeAll(); showLangPicker(true); };
+  $('#aboutBtn').onclick = () => { closeAll(); showAbout(UL); };
   $('#visionBtn').onclick = showVision;
   $('#memStatsBtn').onclick = showMemStats;
   if ($('#scanBtn')) $('#scanBtn').onclick = () => {
@@ -2152,16 +2191,16 @@ $('#hJuz').onclick = () => {
   sheet.style.height = '85vh';
   const pages = JUZ.map(([s, a]) => D.ayahPage.get(s + ':' + a));
   openSheet(`<div class="title">الأجزاء</div>
-    <div class="list">${pages.map((p, i) => `<button class="item" data-j="${i}" data-p="${p}">الجزء ${JUZ_NAMES[i]}<span class="p">ص ${AR(p)}</span></button>`).join('')}</div>`);
+    <div class="list">${pages.map((p, i) => `<button class="item" data-j="${i}" data-p="${p}">${JN(i + 1)}<span class="p">${T('ص {0}', AR(p))}</span></button>`).join('')}</div>`);
   sheet.querySelector('.list').onclick = e => { const b = e.target.closest('.item'); if (b) { closeAll(); goToAyah(...JUZ[+b.dataset.j]); } };
 };
 $('#hPage').onclick = () => {
   sheet.style.height = '';
   openSheet(`<div class="title" style="text-align:center">الانتقال إلى صفحة</div>
-    <input class="inp" id="pgIn" inputmode="numeric" placeholder="١ – ٦٠٤" style="margin:12px 0">
+    <input class="inp" id="pgIn" inputmode="numeric" placeholder="${AR(1)} – ${AR(604)}" style="margin:12px 0">
     <div class="row"><button class="tbtn" id="pgGo">انتقال</button><button class="tbtn" id="pgNo">إلغاء</button></div>`, true);
   const go = () => {
-    const n = parseInt($('#pgIn').value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), 10);
+    const n = parseInt($('#pgIn').value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)), 10);
     if (n >= 1 && n <= 604) { closeAll(); goToPageAny(n); }
   };
   $('#pgGo').onclick = go; $('#pgNo').onclick = closeAll;
@@ -2169,4 +2208,4 @@ $('#hPage').onclick = () => {
   $('#pgIn').focus();
 };
 
-boot().catch(e => { $('#loading').textContent = 'تعذّر تحميل بيانات المصحف: ' + e.message; });
+boot().catch(e => { $('#loading').textContent = T('تعذّر تحميل بيانات المصحف: ') + e.message; });

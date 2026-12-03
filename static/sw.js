@@ -2,7 +2,7 @@
 const VERSION = '__BUILD__';
 // مخزن الخطوط والصور باسم الطبعة: تغيير الطبعة (١٤٠٥ ← ١٤٤١) يحذف خطوط الطبعة القديمة وصورها من الأجهزة
 const SHELL = `en-shell-${VERSION}`, DATA = 'en-data-1441';   // en-: كي لا يحذف أحد الموقعين مخازن الآخر
-const SHELL_FILES = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'fonts/markazi.woff2', 'fonts/bsml.ttf', 'icons/crown.png',
+const SHELL_FILES = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'i18n.js', 'fonts/markazi.woff2', 'fonts/bsml.ttf', 'icons/crown.png',
   'data/mushaf.json', 'data/text.json', 'fonts/hafs.woff2', 'data/surahs.json', 'data/ayah_counts.json', 'data/line_widths.json', 'data/page_stroke.json'];
 
 self.addEventListener('install', e => {
@@ -16,7 +16,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  const isData = /\/(fonts\/p\d+\.woff2|data\/(saadi|gharib)\/|scan\/\d+\.webp)/.test(url.pathname);
+  const isData = /\/(fonts\/p\d+\.woff2|data\/(saadi|gharib|en|taf)\/|scan\/\d+\.webp)/.test(url.pathname);
   if (isData) {
     // خطوط الصفحات وصورها والتفسير: من المحفوظ أولًا
     e.respondWith(caches.open(DATA).then(async c => {

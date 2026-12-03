@@ -412,3 +412,47 @@ i.mu-start { background: rgb(var(--mu-start)); } i.mu-mid { background: rgb(var(
 .tlang button { flex: 1; font-size: 19px; padding: 6px 4px; border-radius: 10px; border: 1px solid #D9CBA8; color: var(--accent); background: transparent; }
 .tlang button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 .body.en { font-family: Markazi, serif; text-align: left; line-height: 1.6; }
+
+/* ======================= لغات الواجهة ======================= */
+/* في الواجهات اللاتينية يبقى المصحف والكتاب وكل نص قرآني من اليمين إلى اليسار */
+html[dir=ltr] #scroller, html[dir=ltr] #tscroller, html[dir=ltr] #book, html[dir=ltr] #simBar,
+html[dir=ltr] .word, html[dir=ltr] .copytext, html[dir=ltr] .mphrase, html[dir=ltr] .mtxt, html[dir=ltr] .mhtxt,
+html[dir=ltr] .mchips, html[dir=ltr] .mkar, html[dir=ltr] .sres:not(.special) .stext, html[dir=ltr] .td-feat[dir=rtl] { direction: rtl; }
+html[dir=ltr] #simBar button.sback { direction: ltr; }
+html[dir=ltr] .body.en, html[dir=ltr] .body[lang]:not([lang=ar]):not([lang=ur]) { text-align: start; }
+html[dir=ltr] .body[dir=rtl] { text-align: right; }
+.ui-latin #sheet, .ui-latin #toast, .ui-latin .scard, .ui-latin #menu { line-height: 1.35; }
+.ui-latin #sheet .small, .ui-latin .td-more { font-size: 18px; }
+html[lang=ur] .body[lang=ur], .td-list[lang=ur] { line-height: 2; }
+.tlang { flex-wrap: wrap; }
+
+/* شاشة اختيار اللغة */
+#langPick, #aboutOv { position: fixed; inset: 0; z-index: 60; background: rgba(251,247,236,.97); display: flex; align-items: center; justify-content: center;
+  padding: 16px; overflow-y: auto; }
+#aboutOv { z-index: 61; background: rgba(40,40,40,.35); }
+.lpCard, .aboutCard { position: relative; width: min(94vw, 460px); max-height: 94vh; overflow-y: auto; background: #fff; border-radius: 18px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.15); padding: 18px 16px 14px; text-align: center; }
+.lpLogo, .aboutLogo { font-size: 46px; font-weight: 700; color: var(--accent); line-height: 1.1; }
+.lpSub { font-size: 20px; color: var(--muted); margin-bottom: 4px; letter-spacing: .08em; }
+.lpHint { font-size: 15px; color: var(--muted); margin: 2px 0; line-height: 1.4; }
+.lpHint + .lpList, .lpHint:last-of-type { margin-bottom: 12px; }
+.lpList { display: flex; flex-direction: column; gap: 8px; }
+.lpItem { display: flex; flex-direction: column; align-items: stretch; border: 1px solid rgba(0,0,0,.08); border-radius: 14px; padding: 6px 8px 4px; background: #FBF7EC; }
+.lpItem.on { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(47,138,110,.18) inset; }
+.lpLang { font-size: 25px; font-weight: 700; padding: 6px 4px; border-radius: 10px; color: var(--ink); }
+.lpLang:active { background: #EAF3EF; }
+.lpAbout { font-size: 16px; color: var(--accent); padding: 2px 4px 4px; }
+.aboutBody { text-align: start; font-size: 20px; line-height: 1.55; margin: 8px 2px 12px; }
+.aboutBody p { margin: 0 0 10px; }
+#aboutOv[lang=ur] .aboutBody { line-height: 2; }
+.aboutGo { font-size: 21px; padding: 8px 18px; }
+.lpCard .xclose, .aboutCard .xclose { position: absolute; top: 8px; inset-inline-end: 10px; }
+/* محاذاة القوائم في الاتجاه من اليسار */
+html[dir=ltr] .pop button, html[dir=ltr] .item, html[dir=ltr] .bmrow, html[dir=ltr] .rec, html[dir=ltr] .sres, html[dir=ltr] .sbox .inp { text-align: left; }
+html[dir=ltr] .hcell.start { text-align: left; } html[dir=ltr] .hcell.end { text-align: right; }
+html[dir=ltr] .xclose { float: right; margin: -4px 0 0 -4px; }
+html[dir=ltr] #startX { left: auto; right: -10px; }
+html[dir=ltr] .repRow span { margin-left: 0; margin-right: 4px; }
+html[dir=ltr] .whadith { border-right: 0; border-left: 4px solid #B08A3E; }
+html[dir=ltr] .tdx-i { border-right: 0; border-left: 4px solid #D9B76A; }
+html[dir=ltr] .sres:not(.special) .stext, html[dir=ltr] .tdx-i [dir=rtl] { text-align: right; }

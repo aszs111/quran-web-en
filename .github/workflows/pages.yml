@@ -19,6 +19,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # صفحات موسوعة القرآن الكريم (ترجمة فوائد المختصر) تُنزَّل مرة ثم تُحفظ بين التشغيلات
+      - uses: actions/cache@v4
+        with:
+          path: .cache/qenc
+          key: qenc-${{ github.run_id }}
+          restore-keys: qenc-
       - name: بناء الموقع
         run: ./scripts/build_site.sh
       - uses: actions/upload-pages-artifact@v3
