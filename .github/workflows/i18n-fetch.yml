@@ -1,0 +1,28 @@
+name: جلب المختصر المترجم
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: تنزيل التفسير والفوائد من quranenc
+        run: |
+          mkdir -p /tmp/out && cd /tmp/out
+          curl -sfL --retry 3 -o list.json https://quranenc.com/api/v1/translations/list || true
+          for L in english french spanish italian urdu indonesian; do
+            K=${L}_mokhtasar
+            mkdir -p $K/api $K/html
+            seq 1 114 | xargs -P 6 -I{} sh -c "
+              curl -sfL --retry 4 --retry-delay 3 -o $K/api/{}.json https://quranenc.com/api/v1/translation/sura/$K/{} ;
+              curl -sfL --retry 4 --retry-delay 3 -o $K/html/{}.html https://quranenc.com/ar/browse/$K/{} " || true
+            echo "$K api=$(ls $K/api | wc -l) html=$(ls $K/html | wc -l)"
+          done
+          cd /tmp && tar czf mokhtasar_raw.tgz out && ls -la mokhtasar_raw.tgz
+      - name: حفظ النتيجة في الفرع نفسه
+        run: |
+          mkdir -p raw && cp /tmp/mokhtasar_raw.tgz raw/
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add raw && git commit -qm "بيانات المختصر المترجم الخام"
+          git push
