@@ -78,7 +78,7 @@ async function boot() {
     lastHeader = ''; requestAnimationFrame(() => requestAnimationFrame(updateTextHeader));
     setTimeout(() => { lastHeader = ''; updateTextHeader(); }, 2200);
   }
-  showStartCards();
+  if (!LANG || !showInstall()) showStartCards();   // أول فتح: شاشة اختيار اللغة أولًا، ثم يظهر تنبيه التثبيت بعد اختيارها   // تنبيه التثبيت أولًا لمن يفتح من المتصفح
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
@@ -1147,6 +1147,44 @@ function simFollow(el) {
   if (r.top < top + 20 || r.bottom > bottom) sc.scrollBy({ top: r.top - (top + (bottom - top) * 0.35), behavior: mode === 'text' ? 'auto' : 'smooth' });
 }
 
+// ---------- تنبيه التثبيت: للمستعمل في المتصفح، في أول الفتح ----------
+// الاستخدام الأمثل أن يُثبَّت الموقع على الشاشة الرئيسية أو سطح المكتب؛ نشرح الطريقة بحسب الجهاز،
+// ونعرض «ثبّت الآن» إن أتاح المتصفح طلب التثبيت (beforeinstallprompt في كروم وإيدج وأندرويد).
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; const b = $('#instNow'); if (b) b.hidden = false; });
+addEventListener('appinstalled', () => { store.set('installDone', true); $('#instOv')?.remove(); });
+function installSteps() {
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios) return ['افتح الموقع في متصفح سفاري.', 'اضغط زر المشاركة ⬆️ في شريط المتصفح.', 'اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة».'];
+  if (/SamsungBrowser/.test(ua)) return ['اضغط زر القائمة ☰ أسفل المتصفح.', 'اختر «إضافة صفحة إلى» ثم «الشاشة الرئيسية».'];
+  if (/Android/.test(ua)) return ['اضغط زر القائمة ⋮ أعلى المتصفح.', 'اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».', 'اضغط «تثبيت» أو «إضافة».'];
+  return ['اضغط أيقونة التثبيت في آخر شريط العنوان، أو افتح قائمة المتصفح ⋮.', 'اختر «تثبيت مثاني» أو «تثبيت هذا الموقع كتطبيق».', 'يظهر «مثاني» بعدها على سطح المكتب وفي قائمة البرامج.'];
+}
+function showInstall(force) {
+  if (isStandalone() || (!force && (store.get('installDone', false) || store.get('installNever', false)))) return false;
+  const ov = document.createElement('div'); ov.id = 'instOv';
+  ov.innerHTML = `<div class="instCard"><button class="xclose" id="instX" aria-label="إغلاق">✕</button>
+    <div class="inst-ic">📲</div>
+    <div class="inst-t">تنبيه مهم: ثبّت «مثاني» على جهازك</div>
+    <div class="inst-p">الاستخدام الأمثل أن تضع «مثاني» على الشاشة الرئيسية أو سطح المكتب، فيُفتح كالتطبيق بملء الشاشة دون شريط المتصفح، ويعمل دون إنترنت فيما قرأته.</div>
+    <div class="inst-h">طريقة التثبيت من إعدادات المتصفح:</div>
+    <ol class="inst-steps">${installSteps().map(t => `<li>${t}</li>`).join('')}</ol>
+    <button class="tb fill" id="instNow"${installEvt ? '' : ' hidden'}>ثبّت الآن</button>
+    <div class="inst-row"><button class="tb out" id="instLater">لاحقًا</button><button class="tb out" id="instDone">ثبّتُّه، لا تذكّرني</button></div></div>`;
+  document.body.appendChild(ov);
+  const close = () => { ov.remove(); if (!force) showStartCards(); };
+  $('#instX').onclick = close; $('#instLater').onclick = close;
+  $('#instDone').onclick = () => { store.set('installNever', true); close(); };
+  $('#instNow').onclick = async () => {
+    if (!installEvt) return;
+    installEvt.prompt();
+    const r = await installEvt.userChoice.catch(() => null); installEvt = null;
+    if (r && r.outcome === 'accepted') { store.set('installDone', true); close(); }
+  };
+  return true;
+}
+
 // ---------- بطاقتا الفتح: علامة الوقوف، ومتابعة الورد ----------
 function showStartCards() {
   const el = document.createElement('div'); el.id = 'startWrap';
@@ -1596,7 +1634,7 @@ const TIPS = [
   'لإغلاق أي نافذة قراءة (التدبرات، والتفسير، وفك التشابه…) والعودة إلى المصحف: اسحب إصبعك عليها نحو اليسار.',
   'تدبر خاص: في نافذة التدبرات قسم «تدبر خاص» فيه تدبرات صاحب التطبيق من تغريداته، كل تدبر عند صفحة آيته. والآية التي لها تدبر خاص يكون رقمها أغمق قليلًا.',
   'كتاب «التبيان في آداب حملة القرآن» للنووي: اسحب إصبعك على صفحة المصحف نحو اليسار ليُفتح الكتاب مشكولًا متصلًا، وانقر عليه لتشغيل التمرير التلقائي حتى آخره. ويحفظ التطبيق موضع قراءتك، والسحب أو ✕ يعيدك إلى المصحف.',
-  'من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية» ليظهر المصحف بأيقونة مثل التطبيق، ويعمل بلا إنترنت فيما قرأته.',
+  'التثبيت: الاستخدام الأمثل أن تثبّت «مثاني» على الشاشة الرئيسية أو سطح المكتب من قائمة المتصفح («إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق»)، فيُفتح كالتطبيق ويعمل بلا إنترنت فيما قرأته. وطريقة ذلك لجهازك في الإعدادات (⚙): «📲 تثبيت مثاني».',
 ];
 let tipIdx = store.get('tipIdx', 0) % TIPS.length;
 function showTips() {
@@ -2175,7 +2213,8 @@ function showSettings() {
     ${SCAN ? `<button class="bmrow" id="scanBtn" style="background:#F4EFE3;color:#6B4E16">🖼 ${T('صفحات المصحف:')} ${T(store.get('scan', true) ? 'صور مصحف المدينة ١٤٤١' : 'الخط')}</button>` : ''}
     <button class="bmrow" id="memStatsBtn" style="background:#F4EFE3;color:#6B4E16">📈 مؤشر جودة الحفظ</button>
     <button class="bmrow" id="visionBtn" style="background:#EEF2F8;color:#2F4F7A">👓 ${T('مقاس النظر:')} ${visionLabel(store.get('vision', 0))}</button>
-    ${canFull() && !isStandalone() ? `<button class="bmrow" id="fullBtn" style="background:#EAF3EF;color:var(--accent)">⛶ ${T(inFull() ? 'الخروج من ملء الشاشة' : 'ملء الشاشة دون شريط العنوان')}</button>` : ''}`);
+    ${canFull() && !isStandalone() ? `<button class="bmrow" id="fullBtn" style="background:#EAF3EF;color:var(--accent)">⛶ ${T(inFull() ? 'الخروج من ملء الشاشة' : 'ملء الشاشة دون شريط العنوان')}</button>` : ''}
+    ${!isStandalone() ? `<button class="bmrow" id="instBtn" style="background:#FBF6EC;color:#6B4E16">📲 تثبيت «مثاني» على الشاشة الرئيسية</button>` : ''}`);
   if ($('#fullBtn')) $('#fullBtn').onclick = () => {
     const on = !inFull(); closeAll(); if (on) enterFull(); else exitFull();
   };
@@ -2191,6 +2230,7 @@ function showSettings() {
   };
 }
 $('#hSet').onclick = showSettings;
+document.addEventListener('click', e => { if (e.target.closest('#instBtn')) { closeAll(); showInstall(true); } });
 
 // ---------- الفهارس ----------
 $('#hSurah').onclick = () => {
