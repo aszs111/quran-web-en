@@ -1219,11 +1219,11 @@ const tdQ = t => esc(t).replace(/﴿([^﴾]*)﴾/g, '<span class="tdq">﴿$1﴾<
 async function showTadabbur(p) {
   if (!p) return;
   const TD = await tadabbur(), pg = TD.pages[p - 1], TL = await tadabburL();
-  const tr = TL && TL.pages[p - 1], trOk = tr && pg.r.length && tr.every(Boolean);
+  const tr = TL && TL.pages[p - 1], trOk = tr && pg.r.length && tr.some(Boolean);   // فائدة لم تُوجد ترجمتها تظهر بالعربية
   const X = await tadabburX(), mine = X.items.filter(([s, a]) => D.ayahPage.get(s + ':' + a) === p);
   const tl = D.pages[p - 1].find(l => l[0] === 't'), sName = SUR(tl ? tl[1][0][0] : 1);
   sheet.style.height = '';
-  const list = trOk ? `<div class="body td-list" lang="${UL}" translate="no">${tr.map(t => `<p>${esc(t)}</p>`).join('')}</div>`
+  const list = trOk ? `<div class="body td-list" lang="${UL}" translate="no">${tr.map((t, i) => t ? `<p>${esc(t)}</p>` : `<p${ARC}>${esc(pg.r[i])}</p>`).join('')}</div>`
     : `<div class="body td-list"${ARC}>${pg.r.map(t => `<p>${esc(t)}</p>`).join('')}</div>`;
   openSheet(`<div class="small">تدبرات الصفحة</div>
     <div class="title">${T('صفحة {0}', AR(p))} – ${sName}</div><div class="hr"></div>
