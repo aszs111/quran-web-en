@@ -456,3 +456,5 @@ html[dir=ltr] .repRow span { margin-left: 0; margin-right: 4px; }
 html[dir=ltr] .whadith { border-right: 0; border-left: 4px solid #B08A3E; }
 html[dir=ltr] .tdx-i { border-right: 0; border-left: 4px solid #D9B76A; }
 html[dir=ltr] .sres:not(.special) .stext, html[dir=ltr] .tdx-i [dir=rtl] { text-align: right; }
+.aboutMail { border-top: 1px solid #E6DCC3; padding-top: 10px; }
+.aboutMail a { color: var(--accent); text-decoration: none; unicode-bidi: isolate; }

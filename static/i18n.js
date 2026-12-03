@@ -137,6 +137,11 @@ const ABOUT = {
 <p>Juga: penanda bacaan, rencana bacaan harian (wirid) untuk mengkhatamkan Al-Qur’an dalam waktu yang Anda tentukan, lengkap dengan laporan dan grafik, muraja’ah hafalan yang mendengarkan bacaan Anda langsung di perangkat, Mushaf ayat-ayat mutasyabihat, pencarian, dan mode huruf besar.</p>
 <p>Berjalan di peramban dan dapat ditambahkan ke layar utama agar seperti aplikasi, serta tetap terbuka tanpa internet untuk bagian yang sudah dibaca. Tanpa iklan dan tanpa akun.</p>` },
 };
+// للمراسلة والاقتراحات (طلب صاحب التطبيق: في التعريف بكل اللغات)
+const CONTACT_MAIL = 'muslm111@gmail.com';
+const CONTACT = { ar: 'للمراسلة والاقتراحات:', en: 'For correspondence and suggestions:', fr: 'Pour toute correspondance et suggestion :',
+  es: 'Para correspondencia y sugerencias:', it: 'Per corrispondenza e suggerimenti:', ur: 'رابطے اور تجاویز کے لیے:', id: 'Untuk korespondensi dan saran:' };
+for (const k in ABOUT) ABOUT[k].body += `<p class="aboutMail"><b>${CONTACT[k]}</b> <a href="mailto:${CONTACT_MAIL}" dir="ltr">${CONTACT_MAIL}</a></p>`;
 function setLang(code) {
   try { localStorage.setItem(LANG_KEY, JSON.stringify(code)); } catch {}
   location.reload();
