@@ -14,9 +14,12 @@ const LANGS = [
   ['it', 'Italiano', 'ltr', 'Informazioni su Mathani'],
   ['ur', 'اردو', 'rtl', 'مثانی کا تعارف'],
   ['id', 'Bahasa Indonesia', 'ltr', 'Tentang Mathani'],
+  ['tr', 'Türkçe', 'ltr', 'Mesânî Hakkında'],
+  ['fa', 'فارسی', 'rtl', 'معرفی مثانی'],
+  ['ru', 'Русский', 'ltr', 'О программе «Мафани»'],
 ];
 const LANG_KEY = 'en:lang';   // البادئة en: كبقية مفاتيح هذا الموقع
-// اللغة الافتراضية لغة الجهاز (طلب صاحب التطبيق): أول لغة في تفضيلات المتصفح من لغاتنا السبع، وإلا الإنجليزية
+// اللغة الافتراضية لغة الجهاز (طلب صاحب التطبيق): أول لغة في تفضيلات المتصفح من لغاتنا العشر، وإلا الإنجليزية
 const DEVICE_LANG = (() => {
   for (const t of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''])) {
     let c = String(t).toLowerCase().split(/[-_]/)[0]; if (c === 'in') c = 'id';   // in: الرمز القديم للإندونيسية
@@ -33,12 +36,12 @@ const LANG = LANG_SAVED || DEVICE_LANG;
 if (FIRST_OPEN) try { localStorage.setItem(LANG_KEY, JSON.stringify(LANG)); } catch {}
 const UL = LANG;                                             // لغة الواجهة الفعلية
 const UDIR = (LANGS.find(l => l[0] === UL) || LANGS[0])[2];
-const LATIN = !['ar', 'ur'].includes(UL);
+const LATIN = !['ar', 'ur', 'fa'].includes(UL);
 let LANG_DICT = {};                                          // يملؤه lang/<رمز>.js
 const ARC = ' dir="rtl" lang="ar" translate="no"';          // لعناصر المحتوى العربي داخل الواجهة
 
 // الأرقام: المشرقية في العربية، والفارسية في الأردية، واللاتينية في غيرهما
-const DIG = UL === 'ar' ? '٠١٢٣٤٥٦٧٨٩' : UL === 'ur' ? '۰۱۲۳۴۵۶۷۸۹' : '0123456789';
+const DIG = UL === 'ar' ? '٠١٢٣٤٥٦٧٨٩' : UL === 'ur' || UL === 'fa' ? '۰۱۲۳۴۵۶۷۸۹' : '0123456789';
 const numL = s => String(s).replace(/[0-9٠-٩۰-۹]/g, d => DIG[('0123456789'.indexOf(d) + 1 || '٠١٢٣٤٥٦٧٨٩'.indexOf(d) + 1 || '۰۱۲۳۴۵۶۷۸۹'.indexOf(d) + 1) - 1])
   .replace(/[٫]/g, LATIN ? '.' : '٫').replace(/٪/g, LATIN ? '%' : '٪');
 
@@ -147,11 +150,24 @@ const ABOUT = {
 <p><b>Fitur:</b> gulir otomatis; murotal oleh banyak qari dengan pengulangan ayat dan penandaan kata yang sedang dibaca; tafsir dalam bahasa Anda (Al-Mukhtashar fi Tafsir Al-Qur’an dan Tafsir As-Sa‘di) di samping Tafsir As-Sa‘di berbahasa Arab; makna kata-kata sulit (berbahasa Arab, dari As-Siraj); serta renungan (pelajaran) untuk setiap halaman.</p>
 <p>Juga: penanda bacaan, rencana bacaan harian (wirid) untuk mengkhatamkan Al-Qur’an dalam waktu yang Anda tentukan, lengkap dengan laporan dan grafik, muraja’ah hafalan yang mendengarkan bacaan Anda langsung di perangkat, Mushaf ayat-ayat mutasyabihat, pencarian, dan mode huruf besar.</p>
 <p>Berjalan di peramban dan dapat ditambahkan ke layar utama agar seperti aplikasi, serta tetap terbuka tanpa internet untuk bagian yang sudah dibaca. Tanpa iklan dan tanpa akun.</p>` },
+  tr: { t: 'Mesânî', start: 'Türkçe başla', body: `<p><b>Mesânî</b>, Kur’an-ı Kerim’i okumak ve üzerinde tefekkür etmek için bir uygulamadır. Medine Mushafı’nın sayfalarını kesintisiz dikey bir kaydırmayla gösterir; ayrıca büyütüp küçültebileceğiniz Hafs yazısıyla bir metin modu vardır.</p>
+<p><b>Özellikler:</b> otomatik kaydırma; birçok kâriden tilavet, ayet tekrarı ve okunan kelimenin vurgulanmasıyla; kendi dilinizde tefsir (Kur’an-ı Kerim Tefsiri Muhtasarı ve Türkçeye çevrilmiş Es-Sa‘dî Tefsiri) ile Arapça Es-Sa‘dî Tefsiri; zor kelimelerin anlamları (Arapça, Es-Sirâc’tan); ve her sayfa için tefekkürler (dersler).</p>
+<p>Ayrıca: kaldığım yer işareti, Kur’an’ı seçtiğiniz sürede hatmetmek için raporlu ve grafikli günlük vird planı, okuyuşunuzu cihazınızda dinleyen hafız kontrolü, müteşâbih ayetler Mushafı, arama ve büyük yazı modu.</p>
+<p>Tarayıcıda çalışır; ana ekrana eklenerek bir uygulama gibi kullanılabilir ve okuduğunuz kısımlar internetsiz de açılır. Reklam yok, hesap yok.</p>` },
+  fa: { t: 'مثانی', start: 'شروع به فارسی', body: `<p><b>«مثانی»</b> برنامه‌ای برای خواندن قرآن کریم و تدبر در آن است. صفحه‌های مصحف مدینه را در یک پیمایش عمودی پیوسته نشان می‌دهد و حالت متنی با خط حفص هم دارد که می‌توان آن را بزرگ و کوچک کرد.</p>
+<p><b>ویژگی‌ها:</b> پیمایش خودکار؛ تلاوت با صدای قاریان متعدد، همراه با تکرار آیه و برجسته‌شدن واژهٔ در حال تلاوت؛ تفسیر به زبان شما («المختصر فی تفسیر القرآن الکریم» و تفسیر سعدی به ترجمهٔ فارسی) در کنار تفسیر سعدی به عربی؛ معنای واژه‌های دشوار (به عربی، از «السراج»)؛ و تدبرها (فواید) برای هر صفحه.</p>
+<p>همچنین: نشانهٔ توقف، برنامهٔ وِرد روزانه برای ختم قرآن در مدتی که خودتان تعیین می‌کنید با گزارش و نمودار، مرور حفظ که تلاوت شما را روی همان دستگاه می‌شنود، مصحف متشابهات، جستجو و حالت خط درشت.</p>
+<p>در مرورگر کار می‌کند و می‌توان آن را به صفحهٔ اصلی افزود تا مانند یک برنامه به کار رود؛ آنچه خوانده‌اید بی‌اینترنت هم باز می‌شود. بی تبلیغ و بی حساب کاربری.</p>` },
+  ru: { t: 'Мафани', start: 'Начать на русском', body: `<p><b>«Мафани»</b> — приложение для чтения Благородного Корана и размышления над ним. Оно показывает страницы Мединского мусхафа одной непрерывной вертикальной прокруткой, а также имеет текстовый режим шрифтом Хафс, который можно увеличивать и уменьшать.</p>
+<p><b>Возможности:</b> автопрокрутка; чтение многими чтецами с повтором аята и подсветкой читаемого слова; тафсир на вашем языке («Аль-Мухтасар фи тафсир аль-Куран аль-Карим» и тафсир ас-Саади в русском переводе) наряду с тафсиром ас-Саади на арабском; значения трудных слов (на арабском, из «Ас-Сираджа»); размышления (уроки) к каждой странице.</p>
+<p>А также: закладка, план ежедневного чтения (вирд), чтобы прочитать Коран за выбранный вами срок, с отчётами и графиками, проверка заучивания, которая слушает ваше чтение прямо на устройстве, мусхаф схожих мест, поиск и режим крупного шрифта.</p>
+<p>Работает в браузере; её можно добавить на главный экран и пользоваться как приложением, а прочитанное открывается и без интернета. Без рекламы и без учётной записи.</p>` },
 };
 // للمراسلة والاقتراحات (طلب صاحب التطبيق: في التعريف بكل اللغات)
 const CONTACT_MAIL = 'muslm111@gmail.com';
 const CONTACT = { ar: 'للمراسلة والاقتراحات:', en: 'For correspondence and suggestions:', fr: 'Pour toute correspondance et suggestion :',
-  es: 'Para correspondencia y sugerencias:', it: 'Per corrispondenza e suggerimenti:', ur: 'رابطے اور تجاویز کے لیے:', id: 'Untuk korespondensi dan saran:' };
+  es: 'Para correspondencia y sugerencias:', it: 'Per corrispondenza e suggerimenti:', ur: 'رابطے اور تجاویز کے لیے:', id: 'Untuk korespondensi dan saran:',
+  tr: 'Yazışma ve öneriler için:', fa: 'برای مکاتبه و پیشنهادها:', ru: 'Для переписки и предложений:' };
 for (const k in ABOUT) ABOUT[k].body += `<p class="aboutMail"><b>${CONTACT[k]}</b> <a href="mailto:${CONTACT_MAIL}" dir="ltr">${CONTACT_MAIL}</a></p>`;
 function setLang(code) {
   try { localStorage.setItem(LANG_KEY, JSON.stringify(code)); } catch {}

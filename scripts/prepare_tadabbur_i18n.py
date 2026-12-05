@@ -17,6 +17,9 @@ LANGS = {
     'es': ('spanish_mokhtasar', 'Traducción al español de «Al-Mukhtasar en la exégesis del Noble Corán» — Centro Tafsir de Estudios Coránicos · quranenc.com'),
     'it': ('italian_mokhtasar', 'Traduzione italiana di «Al-Mukhtasar nell’esegesi del Nobile Corano» — Centro Tafsir per gli studi coranici · quranenc.com'),
     'id': ('indonesian_mokhtasar', 'Terjemahan Indonesia «Al-Mukhtashar fi Tafsir Al-Qur’an Al-Karim» — Markaz Tafsir li Ad-Dirasat Al-Qur’aniyyah · quranenc.com'),
+    'tr': ('turkish_mokhtasar', 'Kur’an-ı Kerim Tefsiri Muhtasarı (El-Muhtasar) Türkçe tercümesi — Tefsir Kur’an Araştırmaları Merkezi · quranenc.com'),
+    'fa': ('persian_mokhtasar', 'ترجمهٔ فارسی «المختصر در تفسیر قرآن کریم» — مرکز تفسیر برای مطالعات قرآنی · quranenc.com'),
+    'ru': ('russian_mokhtasar', 'Русский перевод «Аль-Мухтасар в толковании Священного Корана» — Центр Тафсир по изучению Корана · quranenc.com'),
 }
 only = os.environ.get('QENC_LANGS')
 if only: LANGS = {k: v for k, v in LANGS.items() if k in only.split(',')}

@@ -814,7 +814,7 @@ const cache = {};
 async function json(path) { return cache[path] ??= getJSON(path); }
 
 // مصادر التفسير: السعدي بالعربية دائمًا، ومعه تفسير بلغة الواجهة
-// (المختصر في تفسير القرآن الكريم من مركز تفسير بالإنجليزية والفرنسية والإسبانية والإيطالية والإندونيسية،
+// (المختصر في تفسير القرآن الكريم من مركز تفسير بالإنجليزية والفرنسية والإسبانية والإيطالية والإندونيسية والتركية والفارسية والروسية،
 //  وتفسير السعدي مترجمًا بالأردية والإندونيسية)
 const TAF = {
   ar: { path: 'saadi', name: T('السعدي (عربي)'), src: 'تيسير الكريم الرحمن – السعدي', lang: 'ar' },
@@ -825,13 +825,19 @@ const TAF = {
   ur: { path: 'taf/ur', name: 'اردو', src: 'تفسیرِ سعدی (تیسیر الکریم الرحمن) — اردو ترجمہ', lang: 'ur' },
   id: { path: 'taf/id', name: 'Al-Mukhtashar', src: 'Al-Mukhtashar fi Tafsir Al-Qur’an Al-Karim — Markaz Tafsir li Ad-Dirasat Al-Qur’aniyyah', lang: 'id' },
   ids: { path: 'taf/ids', name: 'As-Sa‘di', src: 'Tafsir As-Sa‘di (Taisir Al-Karim Ar-Rahman) — terjemahan bahasa Indonesia', lang: 'id' },
+  tr: { path: 'taf/tr', name: 'El-Muhtasar', src: 'Kur’an-ı Kerim Tefsiri Muhtasarı (El-Muhtasar) — Tefsir Kur’an Araştırmaları Merkezi', lang: 'tr' },
+  trs: { path: 'taf/trs', name: 'Es-Sa‘dî', src: 'Es-Sa‘dî Tefsiri (Teysîru’l-Kerîmi’r-Rahmân) — Türkçe tercümesi', lang: 'tr' },
+  fa: { path: 'taf/fa', name: 'المختصر', src: 'المختصر در تفسیر قرآن کریم — مرکز تفسیر برای مطالعات قرآنی (ترجمهٔ فارسی)', lang: 'fa' },
+  fas: { path: 'taf/fas', name: 'تفسیر سعدی', src: 'تفسیر سعدی (تیسیر الکریم الرحمن) — ترجمهٔ فارسی', lang: 'fa' },
+  ru: { path: 'taf/ru', name: 'Аль-Мухтасар', src: 'Аль-Мухтасар в толковании Священного Корана — Центр Тафсир по изучению Корана', lang: 'ru' },
+  rus: { path: 'taf/rus', name: 'Ас-Саади', src: 'Тафсир ас-Саади (Тайсир аль-Карим ар-Рахман) — русский перевод', lang: 'ru' },
 };
-const TAF_TABS = UL === 'ar' ? ['ar', 'en'] : UL === 'id' ? ['ar', 'id', 'ids'] : ['ar', UL];
+const TAF_TABS = UL === 'ar' ? ['ar', 'en'] : ['id', 'tr', 'fa', 'ru'].includes(UL) ? ['ar', UL, UL === 'id' ? 'ids' : UL + 's'] : ['ar', UL];
 let tafLang = store.get('tafLang', UL === 'ar' ? 'ar' : UL);
 if (!TAF_TABS.includes(tafLang)) tafLang = TAF_TABS[1];
 async function showTafsir(s, a) {
   setSelected([s, a]);
-  const tf = TAF[tafLang] || TAF.ar, ar = tf.lang === 'ar', rtl = ar || tf.lang === 'ur';
+  const tf = TAF[tafLang] || TAF.ar, ar = tf.lang === 'ar', rtl = ar || tf.lang === 'ur' || tf.lang === 'fa';
   const arr = await json(`data/${tf.path}/${s}.json`);
   let at = a; while (at > 1 && arr[at - 1] == null) at--;
   const raw = arr[at - 1] || '';
@@ -1603,8 +1609,8 @@ document.addEventListener('pointerdown', e => {
   const el = $('#tip'); if (el && !el.contains(e.target)) closeTip(false);
 }, true);
 const TIPS = [
-  'اللغات: «مثاني» بسبع لغات: العربية والإنجليزية والفرنسية والإسبانية والإيطالية والأردية والإندونيسية. تكون الواجهة بلغة جهازك، وتغيّرها من الإعدادات (⚙) بزر «🌐 اللغة»، وفيه أيضًا «التعريف بمثاني». فتُترجم القوائم والنوافذ والتلميحات، ويظهر التفسير والتدبرات بلغتك.',
-  'التفسير بلغتك: في أعلى نافذة التفسير أزرار: «السعدي (عربي)» وتفسير بلغة الواجهة: «المختصر في تفسير القرآن الكريم» من مركز تفسير بالإنجليزية والفرنسية والإسبانية والإيطالية والإندونيسية، وتفسير السعدي مترجمًا بالأردية والإندونيسية. وفي الواجهة العربية زر «English»، ومن قائمة الآية «Tafsir (English)».',
+  'اللغات: «مثاني» بعشر لغات: العربية والإنجليزية والفرنسية والإسبانية والإيطالية والأردية والإندونيسية والتركية والفارسية والروسية. تكون الواجهة بلغة جهازك، وتغيّرها من الإعدادات (⚙) بزر «🌐 اللغة»، وفيه أيضًا «التعريف بمثاني». فتُترجم القوائم والنوافذ والتلميحات، ويظهر التفسير والتدبرات بلغتك.',
+  'التفسير بلغتك: في أعلى نافذة التفسير أزرار: «السعدي (عربي)» وتفسير بلغة الواجهة: «المختصر في تفسير القرآن الكريم» من مركز تفسير بالإنجليزية والفرنسية والإسبانية والإيطالية والإندونيسية والتركية والفارسية والروسية، وتفسير السعدي مترجمًا بالأردية والإندونيسية والتركية والفارسية والروسية. وفي الواجهة العربية زر «English»، ومن قائمة الآية «Tafsir (English)».',
   'انقر على الصفحة لتشغيل التمرير التلقائي، وانقر مرة أخرى لإيقافه. وزرّا + و − الأحمران لضبط سرعته.',
   'اضغط ضغطة مطوّلة على أي آية لتظهر قائمة فيها: التلاوة بأصوات عدد من القراء، وتفسير السعدي.',
   'زر «نص» أعلى الشاشة يعرض القرآن نصًّا بخط المصحف يلتف مع الشاشة، وتكبّره وتصغّره بإصبعين.',
@@ -1706,8 +1712,8 @@ function runSearch(q) {
 function specialResults(q) {
   const t = q.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim();
   const num = (t.match(/\d+/) || [])[0], n = num ? +num : 0;
-  // بالعربية، وبكلمات لغات الواجهة: page / pagina / halaman / صفحہ، وjuz / yuz / پارہ
-  const wantPage = /صفح|^ص\s*\d|^(p\.?|pag|pág|page|halaman|hlm)/i.test(t), wantJuz = /جز|^(juz|yuz|para|پارہ|پاره)/i.test(t);
+  // بالعربية، وبكلمات لغات الواجهة: page / pagina / halaman / sayfa / страница / صفحہ، وjuz / cüz / джуз / پارہ
+  const wantPage = /صفح|^ص\s*\d|^(p\.?|pag|pág|page|halaman|hlm|sayfa|s\.|стр|с\.)/i.test(t), wantJuz = /جز|^(juz|yuz|para|پارہ|پاره|cüz|cuz|джуз)/i.test(t);
   const out = [];
   const pageItem = p => {
     const [s, a] = lineRef(p, 0);

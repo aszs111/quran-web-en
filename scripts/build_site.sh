@@ -12,8 +12,9 @@ test "$(ls src/tafsir/saadi | wc -l)" -eq 114
 seq 1 114 | xargs -P 16 -I{} sh -c '
   curl -sfL --retry 3 -o src/tafsir/en/{}.json  https://raw.githubusercontent.com/spa5k/tafsir_api/'$TAFSIR_SHA'/tafsir/en-tafsir-al-mukhtasar/{}.json'
 test "$(ls src/tafsir/en | wc -l)" -eq 114
-# تفاسير لغات الواجهة: المختصر (مركز تفسير) بالفرنسية والإسبانية والإيطالية والإندونيسية، والسعدي مترجمًا بالأردية والإندونيسية
-for pair in fr:french-mokhtasar es:spanish-mokhtasar it:italian-mokhtasar id:indonesian-mokhtasar ur:ur-tafsir-as-saadi-urdu ids:id-tafsir-as-saadi; do
+# تفاسير لغات الواجهة: المختصر (مركز تفسير) بالفرنسية والإسبانية والإيطالية والإندونيسية والتركية والفارسية والروسية،
+# والسعدي مترجمًا بالأردية والإندونيسية والتركية والفارسية والروسية (fr-tafsir-as-saadi في المصدر فارسي رغم اسمه؛ ونترك ru-tafseer-al-saddi لأن سوره مزاحة)
+for pair in fr:french-mokhtasar es:spanish-mokhtasar it:italian-mokhtasar id:indonesian-mokhtasar ur:ur-tafsir-as-saadi-urdu ids:id-tafsir-as-saadi tr:turkish-mokhtasar trs:turkish-tafsir-as-saadi-turkish fa:persian-mokhtasar fas:fr-tafsir-as-saadi ru:russian-mokhtasar rus:tafsir-as-saadi-russian; do
   k=${pair%%:*}; ed=${pair#*:}; mkdir -p src/tafsir/$k
   seq 1 114 | xargs -P 16 -I{} sh -c '
     curl -sfL --retry 3 -o src/tafsir/'$k'/{}.json https://raw.githubusercontent.com/spa5k/tafsir_api/'$TAFSIR_SHA'/tafsir/'$ed'/{}.json'
@@ -24,7 +25,7 @@ curl -sfL --retry 3 -o src/hafsData_v18.json https://raw.githubusercontent.com/t
 curl -sfL --retry 3 -o src/hafs.woff2 https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/$HAFS_SHA/hafs/font/hafs.18.woff2
 python3 scripts/prepare_assets.py src/layout src/tafsir site/data --no-fonts
 python3 scripts/prepare_en.py src/tafsir/en site/data
-for k in fr es it id ur ids; do python3 scripts/prepare_taf.py src/tafsir/$k site/data taf/$k; done
+for k in fr es it id ur ids tr trs fa fas ru rus; do python3 scripts/prepare_taf.py src/tafsir/$k site/data taf/$k; done
 # ترجمة فوائد «المختصر» (التدبرات) من موسوعة القرآن الكريم؛ ما يُنزَّل يُحفظ في .cache/qenc (يحفظه سير النشر بين التشغيلات)
 python3 scripts/prepare_tadabbur_i18n.py static/data/tadabbur.json site/data/mushaf.json site/data/tad || echo "تعذّر تجهيز ترجمة التدبرات؛ تظهر بالعربية"
 cp scripts/line_widths.json site/data/
