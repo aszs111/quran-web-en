@@ -19,7 +19,7 @@ LANGS = {
     'id': ('indonesian_mokhtasar', 'Terjemahan Indonesia «Al-Mukhtashar fi Tafsir Al-Qur’an Al-Karim» — Markaz Tafsir li Ad-Dirasat Al-Qur’aniyyah · quranenc.com'),
     'tr': ('turkish_mokhtasar', 'Kur’an-ı Kerim Tefsiri Muhtasarı (El-Muhtasar) Türkçe tercümesi — Tefsir Kur’an Araştırmaları Merkezi · quranenc.com'),
     'fa': ('persian_mokhtasar', 'ترجمهٔ فارسی «المختصر در تفسیر قرآن کریم» — مرکز تفسیر برای مطالعات قرآنی · quranenc.com'),
-    'ru': ('russian_mokhtasar', 'Русский перевод «Аль-Мухтасар в толковании Священного Корана» — Центр Тафсир по изучению Корана · quranenc.com'),
+    # لا ترجمة روسية للمختصر في الموسوعة (russian_mokhtasar غير موجود)، فتظهر الفوائد بالعربية مع تنبيه
 }
 only = os.environ.get('QENC_LANGS')
 if only: LANGS = {k: v for k, v in LANGS.items() if k in only.split(',')}
@@ -69,7 +69,8 @@ def norm(t):
     t = re.sub('[•\\s«»"\'(),.؛،:؟!\\-–—]', '', t)
     return t.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ى', 'ي').replace('ة', 'ه')
 
-def pairs(doc):
+FA = re.compile('[یکپچژگ]')   # حروف فارسية: الترجمة الفارسية بحروف عربية، فتُعرف بها لا بخلوّها من العربية
+def pairs(doc, fa=False):
     """[(فائدة عربية، ترجمتها)] من صفحة واحدة"""
     tr = Tree(); tr.feed(doc); out = []
     def walk(n):
@@ -82,7 +83,7 @@ def pairs(doc):
                     nxt = next((c for c in n.kids[i + 1:] if isinstance(c, Node) and clean(text(c))), None)
                     if nxt is not None:
                         v = clean(text(nxt))
-                        if v and not AR.search(v[:40].replace('﴿', '')): out.append((t, v))
+                        if v and (FA.search(v) and not v.startswith('•') if fa else not AR.search(v[:40].replace('﴿', ''))): out.append((t, v))
                     continue
             walk(k)
     walk(tr.root)
@@ -108,7 +109,7 @@ for lang, (key, src) in LANGS.items():
     M = {}
     for d in docs:
         if d:
-            for a, v in pairs(d): M.setdefault(norm(a), re.sub(r'^[•\s]+', '', v))
+            for a, v in pairs(d, lang == 'fa'): M.setdefault(norm(a), re.sub(r'^[•\s]+', '', v))
     pages, have, total = [], 0, 0
     for pg in T['pages']:
         row = [M.get(norm(r)) for r in pg['r']]
