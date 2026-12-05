@@ -16,11 +16,22 @@ const LANGS = [
   ['id', 'Bahasa Indonesia', 'ltr', 'Tentang Mathani'],
 ];
 const LANG_KEY = 'en:lang';   // البادئة en: كبقية مفاتيح هذا الموقع
-const LANG = (() => {
-  try { const v = JSON.parse(localStorage.getItem(LANG_KEY)); if (LANGS.some(l => l[0] === v)) return v; } catch {}
-  return null;   // لم يختر بعد: تظهر شاشة اختيار اللغة، والواجهة عربية حتى يختار
+// اللغة الافتراضية لغة الجهاز (طلب صاحب التطبيق): أول لغة في تفضيلات المتصفح من لغاتنا السبع، وإلا الإنجليزية
+const DEVICE_LANG = (() => {
+  for (const t of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''])) {
+    let c = String(t).toLowerCase().split(/[-_]/)[0]; if (c === 'in') c = 'id';   // in: الرمز القديم للإندونيسية
+    if (LANGS.some(l => l[0] === c)) return c;
+  }
+  return 'en';
 })();
-const UL = LANG || 'ar';                                     // لغة الواجهة الفعلية
+const LANG_SAVED = (() => {
+  try { const v = JSON.parse(localStorage.getItem(LANG_KEY)); if (LANGS.some(l => l[0] === v)) return v; } catch {}
+  return null;
+})();
+const FIRST_OPEN = !LANG_SAVED;                              // أول فتح: نأخذ لغة الجهاز ونحفظها، ونعرض شاشة اللغات لمن أراد غيرها
+const LANG = LANG_SAVED || DEVICE_LANG;
+if (FIRST_OPEN) try { localStorage.setItem(LANG_KEY, JSON.stringify(LANG)); } catch {}
+const UL = LANG;                                             // لغة الواجهة الفعلية
 const UDIR = (LANGS.find(l => l[0] === UL) || LANGS[0])[2];
 const LATIN = !['ar', 'ur'].includes(UL);
 let LANG_DICT = {};                                          // يملؤه lang/<رمز>.js
@@ -176,8 +187,8 @@ function showLangPicker(closable) {
     if (b.dataset.a) showAbout(b.dataset.a, true);
   };
 }
-// أول فتح: بعد الشاشة الافتتاحية تظهر شاشة اختيار اللغة
-if (!LANG) addEventListener('DOMContentLoaded', () => setTimeout(() => showLangPicker(false), 2100));
+// أول فتح: الواجهة بلغة الجهاز، وبعد الشاشة الافتتاحية تظهر شاشة اللغات (تُغلق بـ ✕ فتبقى لغة الجهاز)
+if (FIRST_OPEN) addEventListener('DOMContentLoaded', () => setTimeout(() => showLangPicker(true), 2100));
 
 // ملف ترجمة اللغة المختارة (متزامن، قبل app.js)
 if (UL !== 'ar') document.write(`<script src="lang/${UL}.js?v=__BUILD__"><\/script>`);
