@@ -226,4 +226,10 @@ TIPS = [
  'Installazione: per l’uso migliore, installa Mathani nella schermata Home o sul desktop dal menu del browser («Aggiungi a schermata Home» o «Installa app»); si aprirà come un’app e funzionerà offline per ciò che hai letto. I passaggi per il tuo dispositivo sono nelle Impostazioni (⚙): «📲 Installa Mathani».',
  'انسٹال: بہترین استعمال کے لیے براؤزر کے مینو سے («ہوم اسکرین میں شامل کریں» یا «ایپ انسٹال کریں») مثانی کو ہوم اسکرین یا ڈیسک ٹاپ پر انسٹال کریں؛ پھر یہ ایپ کی طرح کھلے گی اور جو پڑھ چکے ہیں وہ انٹرنیٹ کے بغیر چلے گا۔ آپ کے آلے کا طریقہ ترتیبات (⚙) میں «📲 مثانی انسٹال کریں» میں ہے۔',
  'Instal: agar paling nyaman, pasang Mathani di layar utama atau desktop dari menu peramban (“Tambahkan ke layar utama” atau “Instal aplikasi”); Mathani akan terbuka seperti aplikasi dan berjalan tanpa internet untuk bagian yang sudah dibaca. Langkah untuk perangkat Anda ada di Pengaturan (⚙): “📲 Instal Mathani”.'),
+('Page brightness: tap the yellow bulb next to the page number in the top bar to show a slider that adjusts the brightness of the Mushaf pages; ✕ closes it. Your choice is saved.',
+ 'Luminosité de la page : touchez l’ampoule jaune à côté du numéro de page dans la barre du haut pour afficher un curseur qui règle la luminosité des pages du Mushaf ; ✕ le ferme. Votre choix est enregistré.',
+ 'Brillo de la página: toque la bombilla amarilla junto al número de página en la barra superior para mostrar un control deslizante que ajusta el brillo de las páginas del Mushaf; ✕ lo cierra. Su elección se guarda.',
+ 'Luminosità della pagina: tocca la lampadina gialla accanto al numero di pagina nella barra in alto per mostrare un cursore che regola la luminosità delle pagine del Mushaf; ✕ lo chiude. La scelta viene salvata.',
+ 'صفحے کی روشنی: اوپر کی پٹی میں صفحہ نمبر کے ساتھ پیلے بلب کو چھوئیں، ایک افقی پٹی ظاہر ہوگی جس سے مصحف کے صفحات کی روشنی کم یا زیادہ کریں؛ ✕ اسے بند کرتا ہے۔ آپ کا انتخاب محفوظ رہتا ہے۔',
+ 'Kecerahan halaman: ketuk bola lampu kuning di samping nomor halaman pada bilah atas untuk menampilkan penggeser yang mengatur kecerahan halaman Mushaf; ✕ menutupnya. Pilihan Anda disimpan.'),
 ]

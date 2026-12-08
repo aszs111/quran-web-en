@@ -1642,6 +1642,7 @@ const TIPS = [
   'تدبر خاص: في نافذة التدبرات قسم «تدبر خاص» فيه تدبرات صاحب التطبيق من تغريداته، كل تدبر عند صفحة آيته. والآية التي لها تدبر خاص يكون رقمها أغمق قليلًا.',
   'كتاب «التبيان في آداب حملة القرآن» للنووي: اسحب إصبعك على صفحة المصحف نحو اليسار ليُفتح الكتاب مشكولًا متصلًا، وانقر عليه لتشغيل التمرير التلقائي حتى آخره. ويحفظ التطبيق موضع قراءتك، والسحب أو ✕ يعيدك إلى المصحف.',
   'التثبيت: الاستخدام الأمثل أن تثبّت «مثاني» على الشاشة الرئيسية أو سطح المكتب من قائمة المتصفح («إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق»)، فيُفتح كالتطبيق ويعمل بلا إنترنت فيما قرأته. وطريقة ذلك لجهازك في الإعدادات (⚙): «📲 تثبيت مثاني».',
+  'إضاءة الصفحة: انقر على اللمبة الصفراء بجانب رقم الصفحة في الشريط العلوي، فيظهر شريط عرضي تضبط به إضاءة صفحات المصحف، و✕ يغلقه. ويُحفظ اختيارك.',
 ];
 let tipIdx = store.get('tipIdx', 0) % TIPS.length;
 function showTips() {
@@ -2237,6 +2238,16 @@ function showSettings() {
   };
 }
 $('#hSet').onclick = showSettings;
+// إضاءة الصفحة: اللمبة بجانب رقم الصفحة تفتح شريطًا عرضيًا يخفّف إضاءة صفحات المصحف (٣٠٪ – ١٠٠٪) ويُحفظ الاختيار
+function applyLight(v) {
+  const f = v >= 100 ? '' : `brightness(${v / 100})`;
+  for (const el of [$('#scroller'), $('#tscroller')]) el.style.filter = f;
+  $('#lightVal').textContent = AR(v) + (['ar', 'ur', 'fa'].includes(UL) ? '٪' : '%');
+}
+applyLight(store.get('light', 100)); $('#lightIn').value = store.get('light', 100);
+$('#hLight').onclick = ev => { ev.stopPropagation(); $('#lightBar').hidden = !$('#lightBar').hidden; };
+$('#lightIn').oninput = ev => { const v = +ev.target.value; applyLight(v); store.set('light', v); };
+$('#lightBar .lx').onclick = () => { $('#lightBar').hidden = true; };
 document.addEventListener('click', e => { if (e.target.closest('#instBtn')) { closeAll(); showInstall(true); } });
 
 // ---------- الفهارس ----------

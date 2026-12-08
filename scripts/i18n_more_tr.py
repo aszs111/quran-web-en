@@ -29,6 +29,7 @@ ROWS = [
 'Ayarlar', 'Sure fihristi', '💡 İpuçlarını göster', 'Mushaf sayfaları:', 'Medine Mushafı görüntüleri (1441 H)', 'Yazı', 'Medine Mushafı görüntüleri gösteriliyor (1441 H baskısı)', 'Sayfalar yazıyla gösteriliyor', 'Tam ekrandan çık', 'Adres çubuğu olmadan tam ekran',
 'Cüz fihristi', 'Sayfaya git', 'Önemli: Mesânî’yi cihazınıza yükleyin', 'Mesânî en iyi ana ekrana veya masaüstüne konduğunda çalışır: bir uygulama gibi, tarayıcı çubuğu olmadan tam ekran açılır ve okuduklarınız için çevrimdışı çalışır.', 'Tarayıcı menüsünden yükleme:', 'Siteyi Safari’de açın.', 'Tarayıcı çubuğundaki Paylaş düğmesine ⬆️ dokunun.', '“Ana Ekrana Ekle”yi, sonra “Ekle”yi seçin.', 'Tarayıcının altındaki ☰ menü düğmesine dokunun.', '“Sayfayı şuraya ekle”yi, sonra “Ana ekran”ı seçin.',
 'Tarayıcının üstündeki ⋮ menü düğmesine dokunun.', '“Uygulamayı yükle” veya “Ana ekrana ekle”yi seçin.', '“Yükle” veya “Ekle”ye dokunun.', 'Adres çubuğunun sonundaki yükleme simgesine tıklayın veya tarayıcı menüsünü ⋮ açın.', '“Mesânî’yi yükle” veya “Bu siteyi uygulama olarak yükle”yi seçin.', 'Mesânî bundan sonra masaüstünüzde ve uygulama listenizde görünür.', 'Şimdi yükle', 'Daha sonra', 'Yükledim, hatırlatma', '📲 Mesânî’yi ana ekrana yükle',
+'Sayfa parlaklığı',
 ]
 TIPS = [
 'Diller: Mesânî on dilde sunulur: Arapça, İngilizce, Fransızca, İspanyolca, İtalyanca, Urduca, Endonezce, Türkçe, Farsça ve Rusça. Arayüz cihazınızın dilini izler; Ayarlar’dan (⚙) “🌐 Dil” ile değiştirebilirsiniz, orada “Mesânî Hakkında” da vardır. Menüler, pencereler ve ipuçları tercüme edilmiştir; tefsir ve tefekkürler de sizin dilinizde görünür.',
@@ -63,5 +64,6 @@ TIPS = [
 'Özel tefekkürler: tefekkürler penceresinde uygulama sahibinin paylaşımlarından kendi tefekkürlerinin bulunduğu bir bölüm vardır (Arapça); her biri ayetinin sayfasındadır. Böyle bir tefekkürü olan ayetlerin numarası biraz daha koyudur.',
 'Nevevî’nin “Et-Tibyân fî Âdâbi Hameleti’l-Kur’an” kitabı (Arapça): tam harekeli kitabı tek ve kesintisiz bir metin olarak açmak için bir Mushaf sayfasında sola kaydırın; sona kadar otomatik kaydırmak için dokunun. Uygulama kaldığınız yeri hatırlar; bir kaydırma veya ✕ sizi Mushafa döndürür.',
 'Yükleme: en iyi kullanım için Mesânî’yi tarayıcı menüsünden (“Ana ekrana ekle” veya “Uygulamayı yükle”) ana ekrana veya masaüstüne yükleyin; böylece bir uygulama gibi açılır ve okuduklarınız için çevrimdışı çalışır. Cihazınıza göre adımlar Ayarlar’dadır (⚙): “📲 Mesânî’yi yükle”.',
+'Sayfa parlaklığı: Üst çubuktaki sayfa numarasının yanındaki sarı ampule dokunun; Mushaf sayfalarının parlaklığını ayarlayan yatay bir kaydırıcı açılır, ✕ onu kapatır. Seçiminiz kaydedilir.',
 ]
 EXTRA = {'__title': 'Mesânî · Kur’an', '__days': ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt']}

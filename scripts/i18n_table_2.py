@@ -196,4 +196,5 @@ ROWS = [
 ('لاحقًا', 'Later', 'Plus tard', 'Más tarde', 'Più tardi', 'بعد میں', 'Nanti'),
 ('ثبّتُّه، لا تذكّرني', 'Installed, don’t remind me', 'C’est installé, ne plus rappeler', 'Ya está instalada, no recordar', 'Installata, non ricordarmelo', 'انسٹال کر لی، یاد نہ دلائیں', 'Sudah dipasang, jangan ingatkan'),
 ('📲 تثبيت «مثاني» على الشاشة الرئيسية', '📲 Install Mathani on the home screen', '📲 Installer Mathani sur l’écran d’accueil', '📲 Instalar Mathani en la pantalla de inicio', '📲 Installa Mathani nella schermata Home', '📲 مثانی کو ہوم اسکرین پر انسٹال کریں', '📲 Pasang Mathani di layar utama'),
+('إضاءة الصفحة', 'Page brightness', 'Luminosité de la page', 'Brillo de la página', 'Luminosità della pagina', 'صفحے کی روشنی', 'Kecerahan halaman'),
 ]
