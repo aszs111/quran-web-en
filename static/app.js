@@ -695,6 +695,7 @@ function onLongPress(el) {
   if (navigator.vibrate) navigator.vibrate(15);
   const [s, a] = ref(el);
   if (el.classList.contains('m') || el.classList.contains('tm')) return toggleBookmark(s, a, el);
+  if (auto.running) setRunning(false);   // الضغط المطوّل لفتح القائمة يوقف التمرير التلقائي فلا تبتعد الآية
   setSelected([s, a]);
   $('#menuTitle').textContent = `${SN(s)} – ${AYA(a)}`;
   $('#menu').hidden = false; $('#veil').hidden = false;
